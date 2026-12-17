@@ -10,6 +10,6 @@ API de pagamentos em Laravel (ledger de dupla entrada, idempotência, webhooks, 
 
 ## Ambiente
 
-- Tudo roda via Docker Compose: `export UID GID=$(id -g) && docker compose up -d --build`.
-- Comandos PHP/Composer/Artisan dentro do container: `docker compose exec app ...`.
-- Testes com Pest: `docker compose exec app php artisan test`.
+- Ambiente local via Laravel Sail: `./vendor/bin/sail up -d`.
+- Comandos PHP/Composer/Artisan sempre pelo Sail: `./vendor/bin/sail artisan ...`, `./vendor/bin/sail composer ...`.
+- Testes com Pest: `./vendor/bin/sail artisan test`.
