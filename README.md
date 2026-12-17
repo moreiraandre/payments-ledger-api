@@ -54,6 +54,15 @@ Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetário
 | `GET` | `/charges` | Lista (paginado; filtros `status`, `per_page`, `page`) |
 | `GET` | `/charges/{id}` | Consulta uma cobrança |
 
+### Idempotência
+
+`POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):
+
+- mesma chave + mesmo corpo: devolve a resposta original, com `Idempotent-Replayed: true`, sem criar outra cobrança;
+- mesma chave + corpo diferente: `422` (`idempotency_key_reused`);
+- requisições simultâneas com a mesma chave criam uma única cobrança (a chave é reservada na mesma transação de banco);
+- respostas `5xx` não consomem a chave; as chaves expiram em 24h (`IDEMPOTENCY_TTL_HOURS`) e `idempotency:prune` remove as vencidas (agendado diariamente).
+
 Erros seguem sempre `{"error": {"code": "...", "message": "...", "details": {...}}}`.
 
 ## Qualidade
