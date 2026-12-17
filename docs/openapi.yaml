@@ -9,8 +9,19 @@ paths:
   /charges:
     post:
       summary: Cria uma cobrança
+      description: |
+        Aceita o header opcional `Idempotency-Key`. Repetir a mesma chave com o mesmo corpo
+        devolve a resposta original (header `Idempotent-Replayed: true`) sem criar outra cobrança.
+        A mesma chave com corpo diferente retorna 422 (`idempotency_key_reused`).
+        Chaves expiram após 24h (configurável). Respostas 5xx não consomem a chave.
       operationId: createCharge
       tags: [Charges]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Texto de 1 a 255 caracteres, único por operação (ex.: um UUID).
+          schema: { type: string, minLength: 1, maxLength: 255 }
       requestBody:
         required: true
         content:
@@ -24,6 +35,9 @@ paths:
             Location:
               description: URL da cobrança criada
               schema: { type: string }
+            Idempotent-Replayed:
+              description: "`true` quando a resposta é um replay de uma requisição anterior com a mesma Idempotency-Key"
+              schema: { type: string }
           content:
             application/json:
               schema:
@@ -31,7 +45,18 @@ paths:
                 required: [data]
                 properties:
                   data: { $ref: '#/components/schemas/Charge' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: Já existe uma requisição em andamento com a mesma Idempotency-Key
+          headers:
+            Retry-After: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Dados inválidos, Idempotency-Key inválida (`invalid_idempotency_key`) ou reutilizada com outro corpo (`idempotency_key_reused`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     get:
       summary: Lista cobranças (paginado, mais recentes primeiro)
       operationId: listCharges
@@ -144,7 +169,7 @@ components:
           properties:
             code:
               type: string
-              examples: [validation_error, not_found, method_not_allowed, server_error]
+              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, server_error]
             message: { type: string }
             details:
               type: object
