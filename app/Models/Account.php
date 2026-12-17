@@ -23,6 +23,7 @@ class Account extends Model
     {
         return [
             'type' => AccountType::class,
+            'balance' => 'integer',
         ];
     }
 
@@ -32,5 +33,18 @@ class Account extends Model
     public function entries(): HasMany
     {
         return $this->hasMany(LedgerEntry::class);
+    }
+
+    /**
+     * Saldo recalculado a partir das entradas (débitos - créditos), em centavos.
+     * Deve ser sempre igual ao saldo materializado em `balance`.
+     */
+    public function computedBalance(): int
+    {
+        $total = $this->entries()
+            ->selectRaw("COALESCE(SUM(CASE direction WHEN 'debit' THEN amount ELSE -amount END), 0) AS total")
+            ->value('total');
+
+        return is_numeric($total) ? (int) $total : 0;
     }
 }
