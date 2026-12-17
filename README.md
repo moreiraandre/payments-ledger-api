@@ -26,11 +26,16 @@ Laravel · PHP 8.3+ · PostgreSQL · Redis · Horizon · Pest · Larastan · Doc
 
 ```bash
 cp .env.example .env
-docker compose up -d
+export UID GID=$(id -g)   # evita arquivos pertencentes ao root no volume
+docker compose up -d --build
 docker compose exec app composer install
+docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan test
 ```
+
+A API fica em `http://localhost:8000` (porta configurável via `APP_PORT`).
+Verificação de saúde (banco + Redis): `curl http://localhost:8000/health`.
 
 ## Arquitetura
 
