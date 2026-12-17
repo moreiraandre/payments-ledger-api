@@ -1,5 +1,6 @@
 <?php
 
+use App\Charges\Exceptions\InvalidChargeTransitionException;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Responses\ErrorResponse;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(fn (ValidationException $e) => ErrorResponse::make(
             'validation_error', 'The given data was invalid.', 422, $e->errors(),
+        ));
+
+        $exceptions->render(fn (InvalidChargeTransitionException $e) => ErrorResponse::make(
+            'invalid_transition', $e->getMessage(), 409, ['from' => $e->from->value, 'to' => $e->to->value],
         ));
 
         $exceptions->render(fn (ModelNotFoundException|NotFoundHttpException $e) => ErrorResponse::make(
