@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ChargeStatus;
+use Database\Factories\ChargeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property string $id
+ * @property int $amount
+ * @property string $currency
+ * @property string|null $description
+ * @property ChargeStatus $status
+ * @property array<string, mixed>|null $metadata
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['amount', 'currency', 'description', 'status', 'metadata'])]
+class Charge extends Model
+{
+    /** @use HasFactory<ChargeFactory> */
+    use HasFactory, HasUlids;
+
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
+    /**
+     * `amount` é inteiro em centavos; nunca float.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'amount' => 'integer',
+            'status' => ChargeStatus::class,
+            'metadata' => 'array',
+        ];
+    }
+}

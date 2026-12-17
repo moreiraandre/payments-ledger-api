@@ -44,6 +44,18 @@ Verificação de saúde (banco + Redis): `curl http://localhost:8000/health`.
 
 Dica: `alias sail='[ -f sail ] && sh sail || sh vendor/bin/sail'`.
 
+## API
+
+Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetários são sempre inteiros em centavos.
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/charges` | Cria uma cobrança |
+| `GET` | `/charges` | Lista (paginado; filtros `status`, `per_page`, `page`) |
+| `GET` | `/charges/{id}` | Consulta uma cobrança |
+
+Erros seguem sempre `{"error": {"code": "...", "message": "...", "details": {...}}}`.
+
 ## Qualidade
 
 A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:

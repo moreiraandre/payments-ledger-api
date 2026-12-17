@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: payments-ledger-api
+  version: 0.1.0
+  description: API de cobranças. Valores monetários são sempre inteiros em centavos.
+servers:
+  - url: http://localhost:8000
+paths:
+  /charges:
+    post:
+      summary: Cria uma cobrança
+      operationId: createCharge
+      tags: [Charges]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChargeRequest'
+      responses:
+        '201':
+          description: Cobrança criada
+          headers:
+            Location:
+              description: URL da cobrança criada
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    get:
+      summary: Lista cobranças (paginado, mais recentes primeiro)
+      operationId: listCharges
+      tags: [Charges]
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/ChargeStatus' }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 15 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        '200':
+          description: Página de cobranças
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, links, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Charge' }
+                  links: { type: object }
+                  meta: { type: object }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /charges/{charge}:
+    get:
+      summary: Consulta uma cobrança
+      operationId: getCharge
+      tags: [Charges]
+      parameters:
+        - name: charge
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Cobrança
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  responses:
+    ValidationError:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: validation_error
+              message: The given data was invalid.
+              details:
+                amount: [The amount field must be at least 1.]
+  schemas:
+    ChargeStatus:
+      type: string
+      enum: [pending, paid, expired, canceled, failed]
+    CreateChargeRequest:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: integer
+          minimum: 1
+          description: Valor em centavos (inteiro estrito).
+          examples: [2500]
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          examples: [BRL]
+        description:
+          type: [string, 'null']
+          maxLength: 255
+        metadata:
+          type: [object, 'null']
+          maxProperties: 20
+    Charge:
+      type: object
+      required: [id, amount, currency, description, status, metadata, created_at, updated_at]
+      properties:
+        id: { type: string, description: ULID }
+        amount: { type: integer, description: Centavos }
+        currency: { type: string }
+        description: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/ChargeStatus' }
+        metadata: { type: [object, 'null'] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              examples: [validation_error, not_found, method_not_allowed, server_error]
+            message: { type: string }
+            details:
+              type: object
+              description: Presente em erros de validação (campo -> mensagens).
+              additionalProperties:
+                type: array
+                items: { type: string }
