@@ -1,5 +1,7 @@
 # payments-ledger-api
 
+[![CI](https://github.com/moreiraandre/payments-ledger-api/actions/workflows/ci.yml/badge.svg)](https://github.com/moreiraandre/payments-ledger-api/actions/workflows/ci.yml)
+
 API de pagamentos em Laravel com **ledger de dupla entrada**, **idempotência**, **webhooks confiáveis** e **Pix simulado**.
 
 > Status: em desenvolvimento. O roadmap está nas [issues](../../issues).
@@ -41,6 +43,16 @@ A API fica em `http://localhost:8000` (porta configurável via `APP_PORT`).
 Verificação de saúde (banco + Redis): `curl http://localhost:8000/health`.
 
 Dica: `alias sail='[ -f sail ] && sh sail || sh vendor/bin/sail'`.
+
+## Qualidade
+
+A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:
+
+```bash
+./vendor/bin/sail bin pint --test
+./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=1G
+./vendor/bin/sail artisan test
+```
 
 ## Arquitetura
 
