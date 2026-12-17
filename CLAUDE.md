@@ -14,4 +14,4 @@ API de pagamentos em Laravel (ledger de dupla entrada, idempotência, webhooks, 
 - Comandos PHP/Composer/Artisan sempre pelo Sail: `./vendor/bin/sail artisan ...`, `./vendor/bin/sail composer ...`.
 - Testes com Pest: `./vendor/bin/sail artisan test`.
 - Antes do commit rode Pint (`sail bin pint`), Larastan (`sail php vendor/bin/phpstan analyse`) e os testes; a CI exige os três.
-- O Sail usa PHP 8.6, mas o `composer.lock` só resolve até 8.5: ao mudar dependências use `--ignore-platform-reqs`. A CI roda em PHP 8.4.
+- PHP 8.5 em todo lugar: Sail (`runtimes/8.5`), CI e `composer.json` (`require.php` e `config.platform.php`). Não é preciso `--ignore-platform-reqs`.
