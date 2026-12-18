@@ -2,10 +2,13 @@
 
 namespace App\Listeners;
 
+use App\Enums\WebhookDeliveryStatus;
 use App\Events\DomainEventPublished;
 use App\Jobs\SendWebhookDelivery;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -26,25 +29,26 @@ class CreateWebhookDeliveries
         WebhookEndpoint::query()->where('active', true)->get()
             ->filter(fn (WebhookEndpoint $endpoint): bool => $endpoint->subscribesTo($event->type))
             ->each(function (WebhookEndpoint $endpoint) use ($event, $body): void {
-                $id = (string) Str::uuid7();
-
-                $inserted = WebhookDelivery::query()->insertOrIgnore([
-                    'id' => $id,
-                    'webhook_endpoint_id' => $endpoint->id,
-                    'outbox_event_id' => $event->eventId,
-                    'event_type' => $event->type,
-                    'payload' => json_encode($body),
-                    'status' => 'pending',
-                    'attempts' => 0,
-                    'next_attempt_at' => now(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                try {
+                    // Savepoint: no PostgreSQL uma violação dentro da transação do outbox a abortaria inteira.
+                    $delivery = DB::transaction(fn (): WebhookDelivery => WebhookDelivery::query()->create([
+                        'id' => (string) Str::uuid7(),
+                        'webhook_endpoint_id' => $endpoint->id,
+                        'outbox_event_id' => $event->eventId,
+                        'event_type' => $event->type,
+                        'payload' => $body,
+                        'status' => WebhookDeliveryStatus::Pending,
+                        'attempts' => 0,
+                        'next_attempt_at' => now(),
+                    ]));
+                } catch (UniqueConstraintViolationException) {
+                    // Só o duplicado esperado (endpoint + evento) é ignorado: o outbox entrega "pelo menos
+                    // uma vez". Qualquer outro erro (FK, CHECK, conexão) sobe e faz o outbox tentar de novo.
+                    return;
+                }
 
                 // Depois do commit do outbox; se o job se perder, o varredor reenvia.
-                if ($inserted === 1) {
-                    SendWebhookDelivery::dispatch($id)->afterCommit();
-                }
+                SendWebhookDelivery::dispatch($delivery->id)->afterCommit();
             });
     }
 }
