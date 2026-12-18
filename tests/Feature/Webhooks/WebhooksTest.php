@@ -8,10 +8,12 @@ use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use App\Webhooks\WebhookSender;
 use App\Webhooks\WebhookSigner;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -167,6 +169,38 @@ it('never creates two deliveries for the same event and endpoint', function () {
 
     expect(WebhookDelivery::count())->toBe(1);
     Http::assertSentCount(1);
+});
+
+it('keeps the surrounding transaction usable after ignoring a duplicate delivery', function () {
+    Http::fake();
+    endpoint();
+    $event = OutboxEvent::query()->create([
+        'type' => 'charge.captured', 'aggregate_type' => 'charge', 'aggregate_id' => (string) Str::uuid7(),
+        'payload' => ['charge' => ['id' => 'c1']], 'status' => OutboxStatus::Published, 'created_at' => now(),
+    ]);
+    $dispatch = fn () => event(new DomainEventPublished($event->id, $event->type, 'charge', $event->aggregate_id, $event->payload, $event->created_at));
+
+    // Como no outbox: o listener roda dentro de uma transação; o duplicado não pode abortá-la.
+    DB::transaction(function () use ($dispatch): void {
+        $dispatch();
+        $dispatch();
+
+        expect(WebhookDelivery::query()->count())->toBe(1);
+    });
+
+    expect(WebhookDelivery::query()->count())->toBe(1);
+});
+
+it('does not swallow unexpected insert errors', function () {
+    Http::fake();
+    endpoint();
+
+    // Evento inexistente no outbox: violação de FK, que não pode ser ignorada.
+    expect(fn () => event(new DomainEventPublished((string) Str::uuid7(), 'charge.captured', 'charge', 'x', [], now())))
+        ->toThrow(QueryException::class);
+
+    expect(WebhookDelivery::query()->count())->toBe(0);
+    Http::assertNothingSent();
 });
 
 // --- Retry, backoff e dead-letter ---------------------------------------------------
