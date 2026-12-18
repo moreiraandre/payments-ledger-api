@@ -207,6 +207,6 @@ it('marks the event as failed after the maximum number of attempts', function ()
 it('is scheduled every minute and horizon watches the outbox queue first', function () {
     $this->artisan('schedule:list')->expectsOutputToContain('outbox:publish')->assertSuccessful();
 
-    expect(config('horizon.defaults.supervisor-1.queue'))->toBe(['outbox', 'default'])
+    expect(config('horizon.defaults.supervisor-1.queue'))->toBe(['outbox', 'webhooks', 'default'])
         ->and(config('outbox.queue'))->toBe('outbox');
 });

@@ -275,8 +275,151 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /webhook-endpoints:
+    get:
+      summary: Lista os endpoints de webhook (o segredo nunca é listado)
+      operationId: listWebhookEndpoints
+      tags: [Webhooks]
+      responses:
+        '200':
+          description: Endpoints
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/WebhookEndpoint' }
+    post:
+      summary: Cadastra um endpoint de webhook
+      description: |
+        Devolve o `secret` de assinatura **uma única vez**; guarde-o para validar as assinaturas
+        (veja `docs/webhooks.md`). Sem `events`, o endpoint recebe todos os eventos (`*`).
+      operationId: createWebhookEndpoint
+      tags: [Webhooks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWebhookEndpointRequest' }
+      responses:
+        '201':
+          description: Criado
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WebhookEndpointWithSecret' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /webhook-endpoints/{endpoint}:
+    delete:
+      summary: Remove o endpoint e o histórico das suas entregas
+      operationId: deleteWebhookEndpoint
+      tags: [Webhooks]
+      parameters:
+        - { $ref: '#/components/parameters/WebhookEndpointId' }
+      responses:
+        '204': { description: Removido }
+        '404':
+          description: Endpoint não encontrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /webhook-deliveries:
+    get:
+      summary: Lista entregas de webhook (mais recentes primeiro)
+      operationId: listWebhookDeliveries
+      tags: [Webhooks]
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/WebhookDeliveryStatus' } }
+        - { name: endpoint_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: per_page, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: Página de entregas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/WebhookDelivery' }
+                  links: { type: object }
+                  meta: { type: object }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /webhook-deliveries/{delivery}:
+    get:
+      summary: Detalha uma entrega, com o log de todas as tentativas
+      operationId: getWebhookDelivery
+      tags: [Webhooks]
+      parameters:
+        - { $ref: '#/components/parameters/WebhookDeliveryId' }
+      responses:
+        '200':
+          description: Entrega
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WebhookDeliveryDetail' }
+        '404':
+          description: Entrega não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /webhook-deliveries/{delivery}/resend:
+    post:
+      summary: Reenvio manual
+      description: |
+        Leva uma entrega `delivered` ou `dead` de volta para a fila, com o contador de tentativas
+        zerado; o log de tentativas anteriores é mantido. Uma entrega ainda `pending` retorna 409.
+      operationId: resendWebhookDelivery
+      tags: [Webhooks]
+      parameters:
+        - { $ref: '#/components/parameters/WebhookDeliveryId' }
+      responses:
+        '202':
+          description: Reenviada (a resposta já traz o resultado da primeira nova tentativa, se ela rodou)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/WebhookDeliveryDetail' }
+        '404':
+          description: Entrega não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Entrega ainda na fila (`delivery_pending`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
+    WebhookEndpointId:
+      name: endpoint
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    WebhookDeliveryId:
+      name: delivery
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ChargeId:
       name: charge
       in: path
@@ -348,6 +491,74 @@ components:
         metadata: { type: [object, 'null'] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    WebhookEventType:
+      type: string
+      enum: ['*', charge.created, charge.authorized, charge.captured, charge.refunded, charge.failed]
+    CreateWebhookEndpointRequest:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, maxLength: 2048, description: 'URL https (http só se a configuração permitir)', examples: ['https://example.com/hooks'] }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/WebhookEventType' }
+    WebhookEndpoint:
+      type: object
+      required: [id, url, events, active, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string }
+        events:
+          type: array
+          items: { $ref: '#/components/schemas/WebhookEventType' }
+        active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    WebhookEndpointWithSecret:
+      allOf:
+        - { $ref: '#/components/schemas/WebhookEndpoint' }
+        - type: object
+          required: [secret]
+          properties:
+            secret: { type: string, description: 'Segredo HMAC (`whsec_...`), mostrado só na criação' }
+    WebhookDeliveryStatus:
+      type: string
+      enum: [pending, delivered, dead]
+      description: '`dead` é o dead-letter: tentativas esgotadas, só sai por reenvio manual.'
+    WebhookDelivery:
+      type: object
+      required: [id, webhook_endpoint_id, event_id, event_type, status, attempts, next_attempt_at, delivered_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        webhook_endpoint_id: { type: string, format: uuid }
+        event_id: { type: string, format: uuid, description: 'Id do evento (header `Webhook-Id`); use para deduplicar' }
+        event_type: { type: string }
+        status: { $ref: '#/components/schemas/WebhookDeliveryStatus' }
+        attempts: { type: integer, description: 'Tentativas do ciclo atual (zera no reenvio manual)' }
+        next_attempt_at: { type: [string, 'null'], format: date-time }
+        delivered_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: string, format: date-time }
+    WebhookDeliveryDetail:
+      allOf:
+        - { $ref: '#/components/schemas/WebhookDelivery' }
+        - type: object
+          required: [attempt_log]
+          properties:
+            attempt_log:
+              type: array
+              items: { $ref: '#/components/schemas/WebhookDeliveryAttempt' }
+    WebhookDeliveryAttempt:
+      type: object
+      required: [number, response_status, response_body, error, duration_ms, created_at]
+      properties:
+        number: { type: integer }
+        response_status: { type: [integer, 'null'], description: 'Nulo quando não houve resposta (erro de conexão, timeout, host bloqueado)' }
+        response_body: { type: [string, 'null'], description: Primeiros 1000 caracteres }
+        error: { type: [string, 'null'] }
+        duration_ms: { type: integer }
+        created_at: { type: string, format: date-time }
     Error:
       type: object
       required: [error]
@@ -358,7 +569,7 @@ components:
           properties:
             code:
               type: string
-              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, server_error]
+              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, delivery_pending, server_error]
             message: { type: string }
             details:
               type: object

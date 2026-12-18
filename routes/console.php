@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('idempotency:prune')->daily();
 Schedule::command('outbox:publish')->everyMinute()->withoutOverlapping();
+Schedule::command('webhooks:dispatch-due')->everyMinute()->withoutOverlapping();

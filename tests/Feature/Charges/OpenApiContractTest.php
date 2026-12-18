@@ -19,7 +19,7 @@ it('documents every charge route with matching methods', function () {
     }
 
     $actual = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'charges'))
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'charges') || str_starts_with($route->uri(), 'webhook-'))
         ->flatMap(fn ($route) => collect($route->methods())
             ->reject(fn ($m) => $m === 'HEAD')
             ->map(fn ($m) => $m.' /'.preg_replace('/\{(\w+)\??\}/', '{$1}', $route->uri())))
