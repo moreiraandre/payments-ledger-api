@@ -295,7 +295,7 @@ paths:
     post:
       summary: Cadastra um endpoint de webhook
       description: |
-        Devolve o `secret` de assinatura **uma única vez**; guarde-o para validar as assinaturas
+        Devolve o `secret` de assinatura **uma única vez**, em `meta.secret`; guarde-o para validar as assinaturas
         (veja `docs/webhooks.md`). Sem `events`, o endpoint recebe todos os eventos (`*`).
       operationId: createWebhookEndpoint
       tags: [Webhooks]
@@ -313,9 +313,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required: [data, meta]
                 properties:
-                  data: { $ref: '#/components/schemas/WebhookEndpointWithSecret' }
+                  data: { $ref: '#/components/schemas/WebhookEndpoint' }
+                  meta:
+                    type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, description: 'Segredo HMAC (`whsec_...`), mostrado só na criação' }
         '422': { $ref: '#/components/responses/ValidationError' }
   /webhook-endpoints/{endpoint}:
     delete:
@@ -516,13 +521,6 @@ components:
           items: { $ref: '#/components/schemas/WebhookEventType' }
         active: { type: boolean }
         created_at: { type: string, format: date-time }
-    WebhookEndpointWithSecret:
-      allOf:
-        - { $ref: '#/components/schemas/WebhookEndpoint' }
-        - type: object
-          required: [secret]
-          properties:
-            secret: { type: string, description: 'Segredo HMAC (`whsec_...`), mostrado só na criação' }
     WebhookDeliveryStatus:
       type: string
       enum: [pending, delivered, dead]

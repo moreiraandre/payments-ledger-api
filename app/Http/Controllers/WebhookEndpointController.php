@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreWebhookEndpointRequest;
 use App\Http\Resources\WebhookEndpointResource;
 use App\Models\WebhookEndpoint;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -17,7 +16,7 @@ class WebhookEndpointController extends Controller
         return WebhookEndpointResource::collection(WebhookEndpoint::query()->orderBy('created_at')->orderBy('id')->get());
     }
 
-    public function store(StoreWebhookEndpointRequest $request): JsonResponse
+    public function store(StoreWebhookEndpointRequest $request): WebhookEndpointResource
     {
         /** @var list<string> $events */
         $events = $request->validated('events') ?? ['*'];
@@ -32,11 +31,7 @@ class WebhookEndpointController extends Controller
         ]);
 
         // O segredo só é mostrado agora; guarde-o para validar as assinaturas.
-        return response()->json(
-            ['data' => [...(new WebhookEndpointResource($endpoint))->resolve($request), 'secret' => $secret]],
-            201,
-            ['Location' => url("/webhook-endpoints/{$endpoint->id}")],
-        );
+        return (new WebhookEndpointResource($endpoint))->additional(['meta' => ['secret' => $secret]]);
     }
 
     public function destroy(WebhookEndpoint $endpoint): Response
