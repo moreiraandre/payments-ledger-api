@@ -29,7 +29,7 @@ class Charge extends Model
 
     /** @var array<string, mixed> */
     protected $attributes = [
-        'status' => 'pending',
+        'status' => ChargeStatus::Pending->value,
     ];
 
     /**
