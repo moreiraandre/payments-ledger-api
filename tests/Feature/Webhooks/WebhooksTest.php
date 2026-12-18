@@ -61,9 +61,10 @@ it('creates an endpoint, shows the secret once and never lists it', function () 
     $response = $this->postJson('/webhook-endpoints', ['url' => 'https://client.test/hooks', 'events' => ['charge.captured']])
         ->assertCreated()
         ->assertJsonPath('data.events', ['charge.captured'])
-        ->assertJsonPath('data.active', true);
+        ->assertJsonPath('data.active', true)
+        ->assertJsonMissingPath('data.secret');
 
-    expect($response->json('data.secret'))->toStartWith('whsec_')->and($response->headers->get('Location'))->toContain($response->json('data.id'));
+    expect($response->json('meta.secret'))->toStartWith('whsec_')->and($response->headers->get('Location'))->toContain($response->json('data.id'));
 
     $this->getJson('/webhook-endpoints')->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.secret');
 
