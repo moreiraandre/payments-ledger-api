@@ -11,7 +11,7 @@ return new class extends Migration
     {
         Schema::create('outbox_events', function (Blueprint $table): void {
             // O id é o `event_id` entregue aos consumidores (chave de deduplicação).
-            $table->ulid('id')->primary();
+            $table->uuid('id')->primary();
             $table->string('type');
             $table->string('aggregate_type');
             $table->string('aggregate_id');

@@ -3,6 +3,7 @@
 namespace App\Outbox;
 
 use App\Enums\ChargeStatus;
+use App\Enums\OutboxStatus;
 use App\Jobs\PublishOutboxEvent;
 use App\Models\Charge;
 use App\Models\OutboxEvent;
@@ -39,7 +40,7 @@ final class OutboxRecorder
                     'ledger_transaction_id' => $ledgerTransactionId,
                 ],
             ],
-            'status' => OutboxEvent::PENDING,
+            'status' => OutboxStatus::Pending,
             'created_at' => now(),
         ]);
 

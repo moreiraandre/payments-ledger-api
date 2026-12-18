@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('charges', function (Blueprint $table): void {
-            $table->ulid('id')->primary();
+            $table->uuid('id')->primary();
             // Valor em centavos (inteiro), nunca float.
             $table->unsignedBigInteger('amount');
             $table->char('currency', 3);

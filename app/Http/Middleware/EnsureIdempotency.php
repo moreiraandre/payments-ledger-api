@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\IdempotencyStatus;
 use App\Http\Exceptions\DiscardIdempotencyKey;
 use App\Http\Responses\ErrorResponse;
 use App\Models\IdempotencyKey;
@@ -78,7 +79,7 @@ class EnsureIdempotency
         }
 
         $owner->update([
-            'status' => IdempotencyKey::STATUS_COMPLETED,
+            'status' => IdempotencyStatus::Completed,
             'response_status' => $response->getStatusCode(),
             'response_headers' => $headers,
             'response_body' => (string) $response->getContent(),
@@ -97,7 +98,7 @@ class EnsureIdempotency
             'key' => $key,
             'scope' => $scope,
             'request_hash' => $hash,
-            'status' => IdempotencyKey::STATUS_PROCESSING,
+            'status' => IdempotencyStatus::Processing,
             'expires_at' => now()->addHours(config()->integer('idempotency.ttl_hours')),
             'created_at' => now(),
         ];
@@ -134,7 +135,7 @@ class EnsureIdempotency
             );
         }
 
-        if ($record->status !== IdempotencyKey::STATUS_COMPLETED) {
+        if ($record->status !== IdempotencyStatus::Completed) {
             return ErrorResponse::make(
                 'idempotency_request_in_progress',
                 'A request with this Idempotency-Key is still being processed.',

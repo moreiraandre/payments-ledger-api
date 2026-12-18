@@ -15,3 +15,9 @@ API de pagamentos em Laravel (ledger de dupla entrada, idempotência, webhooks, 
 - Testes com Pest: `./vendor/bin/sail artisan test`.
 - Antes do commit rode Pint (`sail bin pint`), Larastan (`sail php vendor/bin/phpstan analyse`) e os testes; a CI exige os três.
 - PHP 8.5 em todo lugar: Sail (`runtimes/8.5`), CI e `composer.json` (`require.php` e `config.platform.php`). Não é preciso `--ignore-platform-reqs`.
+
+## Convenções
+
+- Projeto somente back-end (API JSON): sem `package.json`, Vite, views ou assets. Não adicionar tooling de front.
+- Valores de negócio (status, tipos, direções) são `enum` em `app/Enums` com cast no model, nunca constantes no model. Constantes do framework (ex.: `UPDATED_AT = null`) podem ficar.
+- IDs são UUID (`uuid()`/`foreignUuid()`, `HasUuids`), nunca ULID.

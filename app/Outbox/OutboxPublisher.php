@@ -2,6 +2,7 @@
 
 namespace App\Outbox;
 
+use App\Enums\OutboxStatus;
 use App\Models\OutboxEvent;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -25,7 +26,7 @@ final class OutboxPublisher
         return DB::transaction(function () use ($id): bool {
             $event = OutboxEvent::query()
                 ->whereKey($id)
-                ->where('status', OutboxEvent::PENDING)
+                ->where('status', OutboxStatus::Pending)
                 ->lock('for update skip locked')
                 ->first();
 
@@ -38,7 +39,7 @@ final class OutboxPublisher
     {
         return DB::transaction(function () use ($limit): int {
             $events = OutboxEvent::query()
-                ->where('status', OutboxEvent::PENDING)
+                ->where('status', OutboxStatus::Pending)
                 ->orderBy('id')
                 ->limit($limit)
                 ->lock('for update skip locked')
@@ -58,13 +59,13 @@ final class OutboxPublisher
             $event->forceFill([
                 'attempts' => $attempts,
                 'last_error' => mb_substr($e->getMessage(), 0, 1000),
-                'status' => $attempts >= config()->integer('outbox.max_attempts') ? OutboxEvent::FAILED : OutboxEvent::PENDING,
+                'status' => $attempts >= config()->integer('outbox.max_attempts') ? OutboxStatus::Failed : OutboxStatus::Pending,
             ])->save();
 
             return false;
         }
 
-        $event->forceFill(['status' => OutboxEvent::PUBLISHED, 'published_at' => now()])->save();
+        $event->forceFill(['status' => OutboxStatus::Published, 'published_at' => now()])->save();
 
         return true;
     }

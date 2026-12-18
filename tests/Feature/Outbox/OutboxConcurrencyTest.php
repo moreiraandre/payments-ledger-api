@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OutboxStatus;
 use App\Models\OutboxEvent;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ it('publishes every event exactly once when several workers sweep at the same ti
             'aggregate_type' => 'charge',
             'aggregate_id' => "agg-{$i}",
             'payload' => ['n' => $i],
-            'status' => OutboxEvent::PENDING,
+            'status' => OutboxStatus::Pending,
             'created_at' => now(),
         ]);
     }
@@ -61,6 +62,6 @@ it('publishes every event exactly once when several workers sweep at the same ti
 
     expect($probe)->toHaveCount($total)
         ->and($probe->unique())->toHaveCount($total)
-        ->and(OutboxEvent::where('status', 'published')->count())->toBe($total)
-        ->and(OutboxEvent::where('status', 'pending')->count())->toBe(0);
+        ->and(OutboxEvent::where('status', OutboxStatus::Published)->count())->toBe($total)
+        ->and(OutboxEvent::where('status', OutboxStatus::Pending)->count())->toBe(0);
 });

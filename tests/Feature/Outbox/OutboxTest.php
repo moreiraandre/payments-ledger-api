@@ -2,6 +2,7 @@
 
 use App\Charges\ChargeStateMachine;
 use App\Enums\ChargeStatus;
+use App\Enums\OutboxStatus;
 use App\Events\DomainEventPublished;
 use App\Jobs\PublishOutboxEvent;
 use App\Models\Charge;
@@ -59,7 +60,7 @@ it('records charge.created in the outbox when a charge is created', function () 
     expect($event->type)->toBe('charge.created')
         ->and($event->aggregate_type)->toBe('charge')
         ->and($event->aggregate_id)->toBe($id)
-        ->and($event->status)->toBe('pending')
+        ->and($event->status)->toBe(OutboxStatus::Pending)
         ->and($event->payload['charge']['amount'])->toBe(100)
         ->and($event->payload['transition'])->toMatchArray(['from' => null, 'to' => 'pending']);
 });
@@ -114,7 +115,7 @@ it('publishes right after commit when the queue runs the job', function () {
     transition(authorizedCharge(), ChargeStatus::Captured); // fila `sync` nos testes
 
     $event = OutboxEvent::sole();
-    expect($event->status)->toBe('published')
+    expect($event->status)->toBe(OutboxStatus::Published)
         ->and($event->published_at)->not->toBeNull()
         ->and($received)->toHaveCount(1)
         ->and($received[0]->eventId)->toBe($event->id)
@@ -131,11 +132,11 @@ it('loses no event when the app dies after the commit: the sweeper publishes it'
 
     transition(authorizedCharge(), ChargeStatus::Captured);
     $event = OutboxEvent::sole();
-    expect($event->status)->toBe('pending');
+    expect($event->status)->toBe(OutboxStatus::Pending);
 
     $this->artisan('outbox:publish')->expectsOutputToContain('Published 1 outbox event(s).')->assertSuccessful();
 
-    expect($event->fresh()?->status)->toBe('published')->and($received)->toBe([$event->id]);
+    expect($event->fresh()?->status)->toBe(OutboxStatus::Published)->and($received)->toBe([$event->id]);
 });
 
 it('publishes each event only once even if triggered repeatedly', function () {
@@ -166,7 +167,7 @@ it('publishes pending events oldest first and in batches', function () {
     $this->artisan('outbox:publish', ['--limit' => 3])->expectsOutputToContain('Published 7')->assertSuccessful();
 
     expect($publisher->published)->toBe($expected)
-        ->and(OutboxEvent::where('status', 'published')->count())->toBe(7);
+        ->and(OutboxEvent::where('status', OutboxStatus::Published)->count())->toBe(7);
 });
 
 it('keeps the event pending, records the error and retries later when publishing fails', function () {
@@ -179,14 +180,14 @@ it('keeps the event pending, records the error and retries later when publishing
     $this->artisan('outbox:publish')->expectsOutputToContain('Published 0')->assertSuccessful();
 
     $event = OutboxEvent::sole();
-    expect($event->status)->toBe('pending')
+    expect($event->status)->toBe(OutboxStatus::Pending)
         ->and($event->attempts)->toBe(1)
         ->and($event->last_error)->toBe('broker unavailable');
 
     $state->broken = false;
     $this->artisan('outbox:publish')->expectsOutputToContain('Published 1')->assertSuccessful();
 
-    expect($event->fresh()?->status)->toBe('published')->and($publisher->published)->toBe([$event->id]);
+    expect($event->fresh()?->status)->toBe(OutboxStatus::Published)->and($publisher->published)->toBe([$event->id]);
 });
 
 it('marks the event as failed after the maximum number of attempts', function () {
@@ -200,7 +201,7 @@ it('marks the event as failed after the maximum number of attempts', function ()
     }
 
     $event = OutboxEvent::sole();
-    expect($event->status)->toBe('failed')->and($event->attempts)->toBe(3);
+    expect($event->status)->toBe(OutboxStatus::Failed)->and($event->attempts)->toBe(3);
 });
 
 it('is scheduled every minute and horizon watches the outbox queue first', function () {
