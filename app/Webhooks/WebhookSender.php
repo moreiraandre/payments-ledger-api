@@ -121,8 +121,8 @@ final class WebhookSender
     {
         $now = now();
 
-        return DB::table('webhook_deliveries')
-            ->where('id', $deliveryId)
+        return WebhookDelivery::query()
+            ->whereKey($deliveryId)
             ->where('status', WebhookDeliveryStatus::Pending->value)
             ->where('next_attempt_at', '<=', $now)
             ->where(fn ($q) => $q->whereNull('locked_until')->orWhere('locked_until', '<', $now))

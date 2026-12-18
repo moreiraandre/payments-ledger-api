@@ -21,3 +21,4 @@ API de pagamentos em Laravel (ledger de dupla entrada, idempotência, webhooks, 
 - Projeto somente back-end (API JSON): sem `package.json`, Vite, views ou assets. Não adicionar tooling de front.
 - Valores de negócio (status, tipos, direções) são `enum` em `app/Enums` com cast no model, nunca constantes no model. Constantes do framework (ex.: `UPDATED_AT = null`) podem ficar.
 - IDs são UUID (`uuid()`/`foreignUuid()`, `HasUuids`), nunca ULID.
+- Consultas pelo model (`Model::query()`, relações, scopes), não pela facade `DB`. `DB::table()`/`DB::select()` só em consulta complexa em que ela seja claramente melhor. `DB::transaction()` e `DB::afterCommit()` são aceitos (controle de transação), e migrations podem usar `DB::statement()` para constraints e índices.

@@ -9,7 +9,7 @@ curl -X POST localhost:8000/webhook-endpoints -H 'Content-Type: application/json
   -d '{"url":"https://example.com/hooks","events":["charge.captured","charge.refunded"]}'
 ```
 
-A resposta traz o `secret` (`whsec_...`) **uma única vez**. Guarde-o: é a chave HMAC das assinaturas.
+A resposta traz o `secret` (`whsec_...`) em `meta.secret`, **uma única vez**. Guarde-o: é a chave HMAC das assinaturas.
 Sem `events`, o endpoint recebe tudo (`*`). Tipos: `charge.created`, `charge.authorized`,
 `charge.captured`, `charge.refunded`, `charge.failed`.
 

@@ -4,8 +4,8 @@ namespace App\Listeners;
 
 use App\Events\DomainEventPublished;
 use App\Jobs\SendWebhookDelivery;
+use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -28,7 +28,7 @@ class CreateWebhookDeliveries
             ->each(function (WebhookEndpoint $endpoint) use ($event, $body): void {
                 $id = (string) Str::uuid7();
 
-                $inserted = DB::table('webhook_deliveries')->insertOrIgnore([
+                $inserted = WebhookDelivery::query()->insertOrIgnore([
                     'id' => $id,
                     'webhook_endpoint_id' => $endpoint->id,
                     'outbox_event_id' => $event->eventId,
