@@ -105,10 +105,10 @@ it('uses a default page size of 15', function () {
 });
 
 it('filters charges by status', function () {
-    Charge::factory()->count(2)->create(['status' => 'paid']);
+    Charge::factory()->count(2)->create(['status' => 'captured']);
     Charge::factory()->create(['status' => 'pending']);
 
-    $this->getJson('/charges?status=paid')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.status', 'paid');
+    $this->getJson('/charges?status=captured')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.status', 'captured');
 });
 
 it('rejects invalid list parameters', function (string $query, string $field) {

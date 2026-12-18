@@ -111,7 +111,182 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /charges/{charge}/authorize:
+    post:
+      summary: "pending → authorized"
+      description: "Autoriza a cobrança (pending → authorized). Não gera lançamentos. Aceita `Idempotency-Key`. Transição inválida retorna 409."
+      operationId: authorizeCharge
+      tags: [Charge transitions]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200':
+          description: Cobrança no novo estado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Transição inválida (`invalid_transition`) ou requisição em andamento com a mesma Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /charges/{charge}/capture:
+    post:
+      summary: "authorized → captured"
+      description: "Captura a cobrança (authorized → captured). Lança no ledger: débito em `psp_receivable`, crédito em `charge_revenue`. Aceita `Idempotency-Key`. Transição inválida retorna 409."
+      operationId: captureCharge
+      tags: [Charge transitions]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200':
+          description: Cobrança no novo estado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Transição inválida (`invalid_transition`) ou requisição em andamento com a mesma Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /charges/{charge}/refund:
+    post:
+      summary: "captured → refunded"
+      description: "Estorna a cobrança (captured → refunded). Lança no ledger o inverso da captura. Aceita `Idempotency-Key`. Transição inválida retorna 409."
+      operationId: refundCharge
+      tags: [Charge transitions]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200':
+          description: Cobrança no novo estado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Transição inválida (`invalid_transition`) ou requisição em andamento com a mesma Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /charges/{charge}/fail:
+    post:
+      summary: "pending|authorized → failed"
+      description: "Marca a cobrança como falha (pending ou authorized → failed). Não gera lançamentos. Aceita `Idempotency-Key`. Transição inválida retorna 409."
+      operationId: failCharge
+      tags: [Charge transitions]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TransitionRequest' }
+      responses:
+        '200':
+          description: Cobrança no novo estado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Charge' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Transição inválida (`invalid_transition`) ou requisição em andamento com a mesma Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /charges/{charge}/transitions:
+    get:
+      summary: Histórico de transições da cobrança (append-only, mais antigas primeiro)
+      operationId: listChargeTransitions
+      tags: [Charge transitions]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      responses:
+        '200':
+          description: Histórico
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ChargeTransition' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
+  parameters:
+    ChargeId:
+      name: charge
+      in: path
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 255 }
   responses:
     ValidationError:
       description: Dados inválidos
@@ -127,7 +302,21 @@ components:
   schemas:
     ChargeStatus:
       type: string
-      enum: [pending, paid, expired, canceled, failed]
+      enum: [pending, authorized, captured, refunded, failed]
+    TransitionRequest:
+      type: object
+      properties:
+        reason: { type: [string, 'null'], maxLength: 255 }
+    ChargeTransition:
+      type: object
+      required: [id, from, to, ledger_transaction_id, reason, created_at]
+      properties:
+        id: { type: integer }
+        from: { oneOf: [{ $ref: '#/components/schemas/ChargeStatus' }, { type: 'null' }] }
+        to: { $ref: '#/components/schemas/ChargeStatus' }
+        ledger_transaction_id: { type: [string, 'null'], description: Lançamento no ledger gerado pela transição (captura e estorno) }
+        reason: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
     CreateChargeRequest:
       type: object
       required: [amount, currency]
@@ -169,7 +358,7 @@ components:
           properties:
             code:
               type: string
-              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, server_error]
+              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, server_error]
             message: { type: string }
             details:
               type: object

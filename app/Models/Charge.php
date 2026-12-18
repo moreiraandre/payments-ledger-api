@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -43,5 +44,13 @@ class Charge extends Model
             'status' => ChargeStatus::class,
             'metadata' => 'array',
         ];
+    }
+
+    /**
+     * @return HasMany<ChargeTransition, $this>
+     */
+    public function transitions(): HasMany
+    {
+        return $this->hasMany(ChargeTransition::class)->orderBy('id');
     }
 }

@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ChargeStatus;
 use App\Http\Requests\ListChargesRequest;
 use App\Http\Requests\StoreChargeRequest;
 use App\Http\Resources\ChargeResource;
 use App\Models\Charge;
+use App\Models\ChargeTransition;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class ChargeController extends Controller
 {
@@ -28,7 +31,18 @@ class ChargeController extends Controller
 
     public function store(StoreChargeRequest $request): JsonResponse
     {
-        $charge = Charge::create($request->validated());
+        $charge = DB::transaction(function () use ($request): Charge {
+            $charge = Charge::create($request->validated());
+
+            ChargeTransition::create([
+                'charge_id' => $charge->id,
+                'from_status' => null,
+                'to_status' => ChargeStatus::Pending,
+                'created_at' => now(),
+            ]);
+
+            return $charge;
+        });
 
         return (new ChargeResource($charge->refresh()))
             ->response()

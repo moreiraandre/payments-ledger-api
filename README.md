@@ -54,6 +54,24 @@ Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetário
 | `GET` | `/charges` | Lista (paginado; filtros `status`, `per_page`, `page`) |
 | `GET` | `/charges/{id}` | Consulta uma cobrança |
 
+### Estados da cobrança
+
+```
+pending ──► authorized ──► captured ──► refunded
+   │            │
+   └────────────┴──► failed
+```
+
+| Método | Rota | Transição | Ledger |
+| --- | --- | --- | --- |
+| `POST` | `/charges/{id}/authorize` | `pending → authorized` | não |
+| `POST` | `/charges/{id}/capture` | `authorized → captured` | débito `psp_receivable`, crédito `charge_revenue` |
+| `POST` | `/charges/{id}/refund` | `captured → refunded` | lançamento inverso |
+| `POST` | `/charges/{id}/fail` | `pending`/`authorized → failed` | não |
+| `GET` | `/charges/{id}/transitions` | histórico | |
+
+Transição inválida retorna `409` (`invalid_transition`). O histórico (`charge_transitions`) é append-only, inclusive no banco (trigger), e cada linha aponta para o lançamento gerado. Toda transição acontece em uma transação que trava a cobrança, então transições concorrentes não duplicam lançamentos.
+
 ### Idempotência
 
 `POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):
