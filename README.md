@@ -95,6 +95,12 @@ No Sail, os serviços `horizon` e `scheduler` sobem junto com `sail up -d`. O da
 
 Erros seguem sempre `{"error": {"code": "...", "message": "...", "details": {...}}}`.
 
+## Webhooks
+
+Eventos de cobrança (`charge.created`, `charge.captured`...) são entregues por `POST` assinado (HMAC-SHA256 com
+timestamp) às URLs cadastradas em `POST /webhook-endpoints`, com retry exponencial, dead-letter, log de
+tentativas e reenvio manual. Como validar a assinatura (PHP, Node, Python): [`docs/webhooks.md`](docs/webhooks.md).
+
 ## Qualidade
 
 A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:
