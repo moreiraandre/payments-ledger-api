@@ -3,6 +3,7 @@
 use App\Enums\ChargeStatus;
 use App\Http\Controllers\ChargeController;
 use App\Http\Controllers\ChargeTransitionController;
+use App\Http\Controllers\PixController;
 use App\Http\Controllers\WebhookDeliveryController;
 use App\Http\Controllers\WebhookEndpointController;
 use Illuminate\Support\Facades\Route;
@@ -31,3 +32,9 @@ Route::delete('/webhook-endpoints/{endpoint}', [WebhookEndpointController::class
 Route::get('/webhook-deliveries', [WebhookDeliveryController::class, 'index']);
 Route::get('/webhook-deliveries/{delivery}', [WebhookDeliveryController::class, 'show']);
 Route::post('/webhook-deliveries/{delivery}/resend', [WebhookDeliveryController::class, 'resend']);
+
+// Pix SIMULADO (sem PSP real): geração do BR Code, callback de confirmação e simulação do pagamento.
+Route::post('/charges/{charge}/pix', [PixController::class, 'store']);
+Route::get('/charges/{charge}/pix', [PixController::class, 'show']);
+Route::post('/charges/{charge}/pix/simulate-payment', [PixController::class, 'simulatePayment']);
+Route::post('/pix/callback', [PixController::class, 'callback']);

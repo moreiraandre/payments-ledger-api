@@ -101,6 +101,15 @@ Eventos de cobrança (`charge.created`, `charge.captured`...) são entregues por
 timestamp) às URLs cadastradas em `POST /webhook-endpoints`, com retry exponencial, dead-letter, log de
 tentativas e reenvio manual. Como validar a assinatura (PHP, Node, Python): [`docs/webhooks.md`](docs/webhooks.md).
 
+## Pix (simulado)
+
+> **Simulação.** Sem PSP, sem Banco Central e sem dinheiro real: o BR Code gerado segue o formato EMV com CRC16
+> válido, mas **não é pagável** num app de banco.
+
+`POST /charges/{id}/pix` gera o BR Code (copia e cola) e o QR code; `POST /charges/{id}/pix/simulate-payment`
+simula o pagamento (o mesmo caminho do callback `POST /pix/callback`), que captura a cobrança, lança no ledger e
+dispara os webhooks. Detalhes do payload e do CRC16 em [`docs/pix.md`](docs/pix.md).
+
 ## Qualidade
 
 A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:
