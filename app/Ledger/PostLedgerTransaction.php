@@ -10,6 +10,7 @@ use App\Models\LedgerTransaction;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Lança uma transação de dupla entrada de forma atômica.
@@ -98,6 +99,11 @@ final class PostLedgerTransaction
     {
         $ids = array_values(array_unique(array_map(fn (NewEntry $e): string => $e->accountId, $entries)));
         sort($ids);
+
+        // O tipo nativo uuid do PostgreSQL rejeita ids malformados com erro de SQL.
+        if (array_filter($ids, fn (string $id): bool => ! Str::isUuid($id)) !== []) {
+            throw new InvalidLedgerTransactionException('One or more accounts do not exist.');
+        }
 
         /** @var Collection<string, Account> $accounts */
         $accounts = Account::query()

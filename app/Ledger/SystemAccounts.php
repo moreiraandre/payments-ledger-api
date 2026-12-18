@@ -29,7 +29,7 @@ final class SystemAccounts
         $code = "{$slug}_{$currency}";
 
         Account::query()->insertOrIgnore([[
-            'id' => strtolower((string) Str::ulid()),
+            'id' => (string) Str::uuid7(),
             'code' => $code,
             'name' => "{$name} ({$currency})",
             'type' => $type->value,

@@ -19,10 +19,10 @@ return new class extends Migration
 
         Schema::create('charge_transitions', function (Blueprint $table): void {
             $table->id();
-            $table->foreignUlid('charge_id')->constrained('charges')->restrictOnDelete();
+            $table->foreignUuid('charge_id')->constrained('charges')->restrictOnDelete();
             $table->string('from_status', 16)->nullable();
             $table->string('to_status', 16);
-            $table->foreignUlid('ledger_transaction_id')->nullable()->constrained('ledger_transactions')->restrictOnDelete();
+            $table->foreignUuid('ledger_transaction_id')->nullable()->constrained('ledger_transactions')->restrictOnDelete();
             $table->string('reason')->nullable();
             $table->timestampTz('created_at');
 
