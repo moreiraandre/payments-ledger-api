@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -69,7 +68,7 @@ it('creates an endpoint, shows the secret once and never lists it', function () 
     $this->getJson('/webhook-endpoints')->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.secret');
 
     // O segredo é criptografado no banco.
-    expect((string) DB::table('webhook_endpoints')->value('secret'))->not->toContain('whsec_');
+    expect(WebhookEndpoint::query()->sole()->getRawOriginal('secret'))->not->toContain('whsec_');
 });
 
 it('subscribes to every event by default', function () {

@@ -4,13 +4,13 @@ use App\Charges\ChargeStateMachine;
 use App\Charges\Exceptions\InvalidChargeTransitionException;
 use App\Enums\ChargeStatus;
 use App\Ledger\SystemAccounts;
+use App\Models\Account;
 use App\Models\Charge;
 use App\Models\ChargeTransition;
 use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -114,7 +114,7 @@ it('keeps one ledger account pair per currency', function () {
 
     expect($accounts->pspReceivable('BRL')->balance)->toBe(400)
         ->and($accounts->pspReceivable('USD')->balance)->toBe(200)
-        ->and(DB::table('accounts')->count())->toBe(4);
+        ->and(Account::query()->count())->toBe(4);
 });
 
 it('rolls back the status and history when the ledger posting fails', function () {
@@ -143,11 +143,11 @@ it('walks the whole lifecycle with an auditable history', function () {
 it('does not allow updating or deleting history rows', function () {
     machine()->transition(chargeIn(ChargeStatus::Pending), ChargeStatus::Authorized);
 
-    expect(fn () => DB::table('charge_transitions')->update(['reason' => 'tampered']))->toThrow(QueryException::class);
+    expect(fn () => ChargeTransition::query()->update(['reason' => 'tampered']))->toThrow(QueryException::class);
 });
 
 it('does not allow deleting history rows', function () {
     machine()->transition(chargeIn(ChargeStatus::Pending), ChargeStatus::Authorized);
 
-    expect(fn () => DB::table('charge_transitions')->delete())->toThrow(QueryException::class);
+    expect(fn () => ChargeTransition::query()->delete())->toThrow(QueryException::class);
 });

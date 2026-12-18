@@ -7,7 +7,6 @@ use App\Models\LedgerEntry;
 use App\Models\LedgerTransaction;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -56,7 +55,7 @@ it('rejects negative amounts', function () {
 })->throws(QueryException::class);
 
 it('rejects an invalid direction at the database level', function () {
-    DB::table('ledger_entries')->insert(entryAttributes(['direction' => 'sideways']) + [
+    LedgerEntry::query()->insert(entryAttributes(['direction' => 'sideways']) + [
         'created_at' => now(),
         'updated_at' => now(),
     ]);
@@ -67,7 +66,7 @@ it('rejects an entry whose currency differs from the account currency', function
 })->throws(QueryException::class);
 
 it('rejects an invalid account type at the database level', function () {
-    DB::table('accounts')->insert([
+    Account::query()->insert([
         'id' => '01JZZZZZZZZZZZZZZZZZZZZZZY',
         'code' => 'BAD',
         'name' => 'Bad',
