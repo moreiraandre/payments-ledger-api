@@ -21,7 +21,7 @@ Escolhas principais:
 2. **Valor sempre positivo + coluna `direction`** (`debit`/`credit`) em vez de valor com sinal. A soma com sinal (`débito = +1`, `crédito = -1`) de uma transação deve ser zero. Constraint `CHECK (amount > 0)`.
 3. **Moeda na conta e na entrada, com FK composta** `(account_id, currency) -> accounts(id, currency)`: o banco impede lançar em moeda diferente da conta. Moeda é ISO 4217 em maiúsculas (`CHECK`).
 4. **Entradas imutáveis por convenção**: FKs `RESTRICT` impedem apagar conta ou transação com lançamentos. Correções são feitas por estorno (nova transação), não por update/delete.
-5. **IDs**: ULID em contas e transações (ordenáveis, seguros para expor); `bigint` autoincremento nas entradas, que dão ordem total e o índice `(account_id, id)` para extrato e saldo.
+5. **IDs**: UUID v7 em contas e transações (tipo nativo `uuid` do PostgreSQL, 16 bytes, ordenável por tempo e seguro para expor); `bigint` autoincremento nas entradas, que dão ordem total e o índice `(account_id, id)` para extrato e saldo.
 6. **Constraints no banco** (`CHECK` de `type`, `direction`, `amount`, `currency`) além da validação na aplicação; o banco é a última linha de defesa.
 
 ## Fora do escopo desta decisão

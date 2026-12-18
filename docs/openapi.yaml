@@ -340,7 +340,7 @@ components:
       type: object
       required: [id, amount, currency, description, status, metadata, created_at, updated_at]
       properties:
-        id: { type: string, description: ULID }
+        id: { type: string, format: uuid, description: UUID v7 }
         amount: { type: integer, description: Centavos }
         currency: { type: string }
         description: { type: [string, 'null'] }

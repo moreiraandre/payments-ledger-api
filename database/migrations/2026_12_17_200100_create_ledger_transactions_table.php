@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('ledger_transactions', function (Blueprint $table): void {
-            $table->ulid('id')->primary();
+            $table->uuid('id')->primary();
             $table->string('reference')->nullable()->unique();
             $table->string('description');
             $table->timestampTz('posted_at');
