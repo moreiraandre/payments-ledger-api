@@ -72,6 +72,18 @@ pending ──► authorized ──► captured ──► refunded
 
 Transição inválida retorna `409` (`invalid_transition`). O histórico (`charge_transitions`) é append-only, inclusive no banco (trigger), e cada linha aponta para o lançamento gerado. Toda transição acontece em uma transação que trava a cobrança, então transições concorrentes não duplicam lançamentos.
 
+### Eventos (outbox)
+
+Cada mudança da cobrança (`charge.created`, `charge.authorized`, `charge.captured`, `charge.refunded`, `charge.failed`) grava um evento na tabela `outbox_events` **na mesma transação** da mudança: se a transação é desfeita o evento some, se é confirmada ele existe mesmo que a aplicação caia em seguida.
+
+- **Caminho rápido:** logo após o commit, o job `PublishOutboxEvent` (fila `outbox`, processada pelo Horizon) publica o evento.
+- **Varredor:** `outbox:publish` roda a cada minuto (scheduler) e publica o que ficou pendente (job perdido, Redis fora do ar, queda após o commit).
+- **Publicação idempotente:** a linha é travada com `FOR UPDATE SKIP LOCKED` e marcada como `published` na mesma transação; workers concorrentes nunca publicam o mesmo evento duas vezes. A entrega é "pelo menos uma vez" (queda entre publicar e confirmar republica), então consumidores devem deduplicar pelo `eventId`, que é o `id` da linha do outbox.
+- Falhas ficam registradas (`attempts`, `last_error`); depois de `OUTBOX_MAX_ATTEMPTS` (10) o evento vira `failed`.
+- Quem consome escuta `App\Events\DomainEventPublished` (os webhooks da próxima etapa).
+
+No Sail, os serviços `horizon` e `scheduler` sobem junto com `sail up -d`. O dashboard do Horizon fica em `http://localhost:8000/horizon` (somente em ambiente local).
+
 ### Idempotência
 
 `POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):

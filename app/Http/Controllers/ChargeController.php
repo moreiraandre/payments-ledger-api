@@ -8,6 +8,7 @@ use App\Http\Requests\StoreChargeRequest;
 use App\Http\Resources\ChargeResource;
 use App\Models\Charge;
 use App\Models\ChargeTransition;
+use App\Outbox\OutboxRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -29,9 +30,9 @@ class ChargeController extends Controller
         return ChargeResource::collection($charges);
     }
 
-    public function store(StoreChargeRequest $request): JsonResponse
+    public function store(StoreChargeRequest $request, OutboxRecorder $outbox): JsonResponse
     {
-        $charge = DB::transaction(function () use ($request): Charge {
+        $charge = DB::transaction(function () use ($request, $outbox): Charge {
             $charge = Charge::create($request->validated());
 
             ChargeTransition::create([
@@ -40,6 +41,8 @@ class ChargeController extends Controller
                 'to_status' => ChargeStatus::Pending,
                 'created_at' => now(),
             ]);
+
+            $outbox->recordChargeEvent($charge, null, ChargeStatus::Pending);
 
             return $charge;
         });

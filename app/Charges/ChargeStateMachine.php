@@ -10,6 +10,7 @@ use App\Ledger\SystemAccounts;
 use App\Models\Charge;
 use App\Models\ChargeTransition;
 use App\Models\LedgerTransaction;
+use App\Outbox\OutboxRecorder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,6 +25,7 @@ final class ChargeStateMachine
     public function __construct(
         private readonly PostLedgerTransaction $ledger,
         private readonly SystemAccounts $accounts,
+        private readonly OutboxRecorder $outbox,
     ) {}
 
     /**
@@ -53,6 +55,9 @@ final class ChargeStateMachine
                 'reason' => $reason,
                 'created_at' => now(),
             ]);
+
+            // Mesma transação: o evento só existe se a transição for confirmada.
+            $this->outbox->recordChargeEvent($locked, $from, $to, $reason, $ledgerTransaction?->id);
 
             return $locked;
         });
