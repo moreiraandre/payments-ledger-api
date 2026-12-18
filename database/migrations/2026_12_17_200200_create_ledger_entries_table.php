@@ -11,8 +11,8 @@ return new class extends Migration
     {
         Schema::create('ledger_entries', function (Blueprint $table): void {
             $table->id();
-            $table->foreignUlid('ledger_transaction_id')->constrained('ledger_transactions')->restrictOnDelete();
-            $table->ulid('account_id');
+            $table->foreignUuid('ledger_transaction_id')->constrained('ledger_transactions')->restrictOnDelete();
+            $table->uuid('account_id');
             $table->string('direction', 6);
             // Valor em centavos (menor unidade da moeda), sempre positivo; o sinal vem de `direction`.
             $table->unsignedBigInteger('amount');

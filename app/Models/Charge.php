@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Enums\ChargeStatus;
 use Database\Factories\ChargeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
 class Charge extends Model
 {
     /** @use HasFactory<ChargeFactory> */
-    use HasFactory, HasUlids;
+    use HasFactory, HasUuids;
 
     /** @var array<string, mixed> */
     protected $attributes = [
