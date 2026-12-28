@@ -413,6 +413,121 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /charges/{charge}/pix:
+    post:
+      summary: Gera o Pix SIMULADO da cobrança (BR Code copia e cola + QR code)
+      description: |
+        **Simulação**: não há PSP nem Banco Central por trás; nenhum dinheiro real se move.
+        Só cobranças `pending` em BRL. Repetir devolve o mesmo Pix (200); se o QR já expirou sem pagamento,
+        ele é renovado com novo `txid`. O `brcode` é um payload EMV dinâmico de uso único com CRC16 válido.
+      operationId: createPixPayment
+      tags: [Pix simulado]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      responses:
+        '201':
+          description: Pix gerado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PixPaymentResponse' }
+        '200':
+          description: Pix já existente (ou renovado)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PixPaymentResponse' }
+        '404':
+          description: Cobrança não encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Cobrança não está `pending` (`charge_not_payable`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Moeda diferente de BRL (`pix_currency_not_supported`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    get:
+      summary: Consulta o Pix simulado da cobrança
+      operationId: getPixPayment
+      tags: [Pix simulado]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      responses:
+        '200':
+          description: Pix
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PixPaymentResponse' }
+        '404':
+          description: Cobrança ou Pix não encontrado (`pix_not_found`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /charges/{charge}/pix/simulate-payment:
+    post:
+      summary: Simula o cliente pagando o QR code no app do banco
+      description: |
+        Faz o mesmo caminho do callback com um `end_to_end_id` gerado. Desligável com `PIX_SIMULATION_ENABLED=false`
+        (404 `simulation_disabled`). Confirmar autoriza e captura a cobrança, o que lança no ledger e dispara os
+        webhooks `charge.authorized` e `charge.captured`.
+      operationId: simulatePixPayment
+      tags: [Pix simulado]
+      parameters:
+        - { $ref: '#/components/parameters/ChargeId' }
+      responses:
+        '200':
+          description: Pagamento confirmado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PixPaymentResponse' }
+        '404':
+          description: Sem Pix gerado (`pix_not_found`) ou simulação desligada (`simulation_disabled`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Expirado (`pix_expired`) ou cobrança fora de `pending` (`invalid_transition`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /pix/callback:
+    post:
+      summary: Callback do PSP simulado que confirma o pagamento
+      description: |
+        Idempotente: repetir o mesmo `end_to_end_id` devolve o pagamento já confirmado (200) sem novo lançamento.
+        **Sem autenticação nesta simulação**; um PSP real assinaria o callback.
+      operationId: pixCallback
+      tags: [Pix simulado]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PixCallbackRequest' }
+      responses:
+        '200':
+          description: Pagamento confirmado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PixPaymentResponse' }
+        '404':
+          description: txid desconhecido (`pix_not_found`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Já pago com outro `end_to_end_id` (`pix_already_paid`), `end_to_end_id` repetido em outro pagamento (`pix_duplicate_end_to_end_id`), expirado (`pix_expired`) ou cobrança fora de `pending` (`invalid_transition`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Dados inválidos ou valor diferente do da cobrança (`pix_amount_mismatch`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   parameters:
     WebhookEndpointId:
@@ -557,6 +672,36 @@ components:
         error: { type: [string, 'null'] }
         duration_ms: { type: integer }
         created_at: { type: string, format: date-time }
+    PixPaymentStatus:
+      type: string
+      enum: [pending, paid]
+    PixCallbackRequest:
+      type: object
+      required: [txid, amount, end_to_end_id]
+      properties:
+        txid: { type: string, pattern: '^[A-Za-z0-9]{1,25}$' }
+        amount: { type: integer, minimum: 1, description: Centavos (inteiro estrito) }
+        end_to_end_id: { type: string, pattern: '^E[A-Za-z0-9]{31}$', description: 'Identificador E2E do Pix (32 caracteres)' }
+    PixPayment:
+      type: object
+      required: [id, charge_id, simulated, txid, amount, status, brcode, qr_code, expires_at, paid_at, end_to_end_id]
+      properties:
+        id: { type: string, format: uuid }
+        charge_id: { type: string, format: uuid }
+        simulated: { type: boolean, const: true, description: Sempre true; não há PSP real }
+        txid: { type: string, maxLength: 25 }
+        amount: { type: integer, description: Centavos }
+        status: { $ref: '#/components/schemas/PixPaymentStatus' }
+        brcode: { type: string, description: 'Payload copia e cola (EMV, com CRC16 no campo 63)' }
+        qr_code: { type: string, description: 'QR code do `brcode` como data URI SVG (base64)' }
+        expires_at: { type: string, format: date-time }
+        paid_at: { type: [string, 'null'], format: date-time }
+        end_to_end_id: { type: [string, 'null'] }
+    PixPaymentResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/PixPayment' }
     Error:
       type: object
       required: [error]
@@ -567,7 +712,7 @@ components:
           properties:
             code:
               type: string
-              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, delivery_pending, server_error]
+              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, delivery_pending, pix_not_found, pix_expired, pix_amount_mismatch, pix_already_paid, server_error]
             message: { type: string }
             details:
               type: object

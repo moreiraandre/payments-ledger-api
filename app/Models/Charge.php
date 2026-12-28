@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -44,6 +45,14 @@ class Charge extends Model
             'status' => ChargeStatus::class,
             'metadata' => 'array',
         ];
+    }
+
+    /**
+     * @return HasOne<PixPayment, $this>
+     */
+    public function pixPayment(): HasOne
+    {
+        return $this->hasOne(PixPayment::class);
     }
 
     /**
