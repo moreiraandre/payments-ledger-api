@@ -1,0 +1,43 @@
+# Sobrepõe o compose.yaml para o teste de carga. Use por meio de loadtest/run.sh.
+# O projeto Compose é outro (ledger-loadtest), então banco e Redis são próprios e descartáveis.
+x-loadtest-env: &loadtest-env
+    APP_ENV: production
+    APP_DEBUG: 'false'
+    LOG_STACK: json
+    LOG_LEVEL: info
+    OTEL_SDK_DISABLED: 'true'
+    # O alvo é medir a aplicação, não o rate limit.
+    API_RATE_LIMIT_ENTERPRISE: '100000000'
+
+services:
+    laravel.test:
+        ports: !reset []
+        environment:
+            <<: *loadtest-env
+            # `artisan serve` atende uma requisição por vez sem isto (e o --no-reload é obrigatório).
+            PHP_CLI_SERVER_WORKERS: '${APP_WORKERS:-16}'
+            SUPERVISOR_PHP_COMMAND: '/usr/bin/php -d variables_order=EGPCS /var/www/html/artisan serve --host=0.0.0.0 --port=80 --no-reload'
+        # O PHP abre conexões novas com PostgreSQL e Redis a cada requisição; sem reaproveitar as portas
+        # em TIME_WAIT elas se esgotam em poucas centenas de req/s ("Cannot assign requested address").
+        sysctls:
+            net.ipv4.tcp_tw_reuse: 1
+        # Os logs do teste não se misturam com os do ambiente de desenvolvimento.
+        tmpfs:
+            - '/var/www/html/storage/logs:mode=1777'
+    horizon:
+        environment: *loadtest-env
+        sysctls:
+            net.ipv4.tcp_tw_reuse: 1
+        tmpfs:
+            - '/var/www/html/storage/logs:mode=1777'
+    pgsql:
+        ports: !reset []
+    redis:
+        ports: !reset []
+    k6:
+        image: 'grafana/k6:2.4.0'
+        profiles: ['k6']
+        volumes:
+            - './loadtest:/scripts:ro'
+        networks:
+            - sail

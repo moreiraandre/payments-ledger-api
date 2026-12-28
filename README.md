@@ -146,7 +146,32 @@ Diagrama e ADRs em `docs/` (a preencher durante o desenvolvimento).
 
 ## Resultados de carga
 
-A preencher com números medidos (k6), sem estimativas.
+`POST /charges` medido com [k6](https://k6.io) em 28/12/2026: 16 usuários virtuais sem pausa, 60s por execução, após 10s de aquecimento. Valores são a mediana de 3 execuções, cada uma com o banco zerado.
+
+| Cenário | Throughput | p50 | p95 | p99 | Erros |
+| --- | --- | --- | --- | --- | --- |
+| Sem `Idempotency-Key` | 236 req/s | 62 ms | 115 ms | 154 ms | 0% |
+| Com `Idempotency-Key` nova | 218 req/s | 69 ms | 100 ms | 153 ms | 0% |
+| Replay de chave já usada | 334 req/s | 43 ms | 78 ms | 114 ms | 0% |
+
+- A idempotência custou cerca de 8% de throughput. A diferença de p95 entre os dois primeiros cenários está dentro da variação entre execuções (de 98 a 119 ms nos dois).
+- Uma execução de replay teve uma requisição de 5,3 s; nas outras oito o máximo ficou abaixo de 420 ms.
+- O outbox acompanhou a carga: ao fim de cada execução havia no máximo 13 eventos pendentes. Não havia webhook cadastrado, então a entrega de webhooks não foi medida.
+
+**Ambiente:** notebook com Intel i7-12700H (20 threads) e 30 GiB de RAM, Ubuntu 26.04, Docker 29.9. Aplicação, PostgreSQL 18, Redis, Horizon e o próprio k6 na mesma máquina. PHP 8.5 com OPcache (sem JIT), servido por `artisan serve` com 16 workers, `APP_ENV=production`, `APP_DEBUG=false`, sem cache de configuração e sem telemetria, rate limit elevado.
+
+Os números servem para comparar os cenários e detectar regressões. **Não são a capacidade de produção**: o servidor é o embutido do PHP e os processos disputam a mesma CPU.
+
+**Achado:** o PHP abre conexões novas com PostgreSQL e Redis a cada requisição, e as portas em `TIME_WAIT` se esgotaram (`Cannot assign requested address`, erros 500). O ambiente de carga usa `net.ipv4.tcp_tw_reuse=1`; um deploy com esse volume precisa do mesmo ajuste ou de conexões reaproveitadas.
+
+### Reproduzir
+
+```bash
+./vendor/bin/sail stop          # evita disputa de CPU com o ambiente de desenvolvimento
+./loadtest/run.sh               # cerca de 12 minutos; RUNS, VUS, DURATION e APP_WORKERS ajustam
+```
+
+O script usa um projeto Compose separado (`ledger-loadtest`), com banco próprio, apagado ao final. Requer as dependências instaladas, o `.env` com `APP_KEY` e a imagem do Sail já construída (ver [Como rodar](#como-rodar)).
 
 ## Licença
 
