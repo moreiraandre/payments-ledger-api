@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- verbatim: sem isto o PHPUnit grava "1", que o SDK do OpenTelemetry lê como false. -->
+        <env name="OTEL_SDK_DISABLED" value="true" verbatim="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

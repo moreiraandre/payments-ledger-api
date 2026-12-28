@@ -20,6 +20,7 @@ POST /hooks HTTP/1.1
 Content-Type: application/json
 Webhook-Id: 0198c0a6-...            # id do evento; use para deduplicar
 Webhook-Event: charge.captured
+X-Correlation-ID: 0198c0b1-...      # id da requisição que originou o evento; útil para suporte
 Webhook-Timestamp: 1766145600
 Webhook-Signature: t=1766145600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd
 

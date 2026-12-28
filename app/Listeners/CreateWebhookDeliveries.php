@@ -4,10 +4,12 @@ namespace App\Listeners;
 
 use App\Enums\WebhookDeliveryStatus;
 use App\Events\DomainEventPublished;
+use App\Http\Middleware\AssignCorrelationId;
 use App\Jobs\SendWebhookDelivery;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -35,6 +37,7 @@ class CreateWebhookDeliveries
                         'id' => (string) Str::uuid7(),
                         'webhook_endpoint_id' => $endpoint->id,
                         'outbox_event_id' => $event->eventId,
+                        'correlation_id' => Context::get(AssignCorrelationId::KEY),
                         'event_type' => $event->type,
                         'payload' => $body,
                         'status' => WebhookDeliveryStatus::Pending,

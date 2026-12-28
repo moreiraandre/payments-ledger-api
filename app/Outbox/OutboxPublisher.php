@@ -3,8 +3,10 @@
 namespace App\Outbox;
 
 use App\Enums\OutboxStatus;
+use App\Http\Middleware\AssignCorrelationId;
 use App\Models\OutboxEvent;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -55,6 +57,13 @@ final class OutboxPublisher
             $this->publisher->publish($event);
         } catch (Throwable $e) {
             $attempts = $event->attempts + 1;
+
+            Log::warning('outbox publish failed', [
+                'event_id' => $event->id,
+                AssignCorrelationId::KEY => $event->correlation_id,
+                'attempts' => $attempts,
+                'error' => mb_substr($e->getMessage(), 0, 500),
+            ]);
 
             $event->forceFill([
                 'attempts' => $attempts,

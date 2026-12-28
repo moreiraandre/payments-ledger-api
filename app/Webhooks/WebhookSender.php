@@ -3,12 +3,16 @@
 namespace App\Webhooks;
 
 use App\Enums\WebhookDeliveryStatus;
+use App\Http\Middleware\AssignCorrelationId;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookDeliveryAttempt;
 use App\Models\WebhookEndpoint;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Keepsuit\LaravelOpenTelemetry\Facades\Meter;
 use Throwable;
 
 /**
@@ -26,6 +30,16 @@ final class WebhookSender
         }
 
         $delivery = WebhookDelivery::query()->findOrFail($deliveryId);
+
+        // Job, varredor ou reenvio manual: os logs da tentativa levam o correlation id da origem.
+        Context::scope(
+            fn () => $this->attempt($delivery),
+            [AssignCorrelationId::KEY => $delivery->correlation_id],
+        );
+    }
+
+    private function attempt(WebhookDelivery $delivery): void
+    {
         $endpoint = WebhookEndpoint::query()->findOrFail($delivery->webhook_endpoint_id);
 
         $startedAt = hrtime(true);
@@ -51,6 +65,7 @@ final class WebhookSender
                     'Webhook-Timestamp' => (string) $timestamp,
                     'Webhook-Signature' => $this->signer->header($endpoint->secret, $timestamp, $body),
                     'User-Agent' => 'payments-ledger-api-webhooks/1',
+                    ...($delivery->correlation_id === null ? [] : [AssignCorrelationId::HEADER => $delivery->correlation_id]),
                 ])
                 ->withBody($body, 'application/json')
                 ->post($endpoint->url);
@@ -103,6 +118,23 @@ final class WebhookSender
                 'locked_until' => null,
             ])->save();
         });
+
+        $outcome = match ($delivery->status) {
+            WebhookDeliveryStatus::Delivered => 'delivered',
+            WebhookDeliveryStatus::Dead => 'dead',
+            WebhookDeliveryStatus::Pending => 'retry',
+        };
+
+        Log::log($error === null ? 'info' : 'warning', 'webhook delivery attempt', [
+            'delivery_id' => $delivery->id,
+            'event_type' => $delivery->event_type,
+            'attempt' => $delivery->attempts,
+            'outcome' => $outcome,
+            'response_status' => $status,
+            'duration_ms' => $durationMs,
+            'error' => $error,
+        ]);
+        Meter::counter('webhook.delivery.attempts')->add(1, ['outcome' => $outcome]);
     }
 
     /** Espera, em segundos, depois da falha de número `$attempt` (1, 2, 3...). */
