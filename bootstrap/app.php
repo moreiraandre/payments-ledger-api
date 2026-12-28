@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['idempotent' => EnsureIdempotency::class]);
+        // API sem tela de login: sem isto, um 401 pedido sem `Accept: application/json` vira 500.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // API somente JSON, com formato de erro único (ver ErrorResponse).

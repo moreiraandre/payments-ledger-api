@@ -47,6 +47,11 @@ it('rejects an unknown key, a malformed one, the stored hash and a revoked key',
     $this->getJson('/charges')->assertUnauthorized();
 });
 
+it('answers 401 even when the client does not ask for JSON', function () {
+    $this->get('/charges')->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
+    $this->withToken('abc|sk_unknown')->post('/charges')->assertUnauthorized();
+});
+
 it('does not reveal whether a resource exists to unauthenticated callers', function () {
     $charge = Charge::factory()->create();
 
