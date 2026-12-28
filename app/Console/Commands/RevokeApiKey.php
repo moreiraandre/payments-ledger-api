@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\ApiKey;
+use App\Models\PersonalAccessToken;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -15,17 +15,15 @@ class RevokeApiKey extends Command
     public function handle(): int
     {
         $id = $this->argument('id');
-        $apiKey = Str::isUuid($id) ? ApiKey::query()->find($id) : null;
+        $token = Str::isUuid($id) ? PersonalAccessToken::query()->find($id) : null;
 
-        if ($apiKey === null) {
+        if ($token === null) {
             $this->error('API key não encontrada.');
 
             return self::FAILURE;
         }
 
-        if ($apiKey->revoked_at === null) {
-            $apiKey->update(['revoked_at' => now()]);
-        }
+        $token->delete();
 
         $this->info('API key revogada.');
 

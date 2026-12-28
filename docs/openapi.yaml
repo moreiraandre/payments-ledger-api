@@ -570,7 +570,7 @@ components:
     apiKey:
       type: http
       scheme: bearer
-      description: 'API key do cliente (`sk_...`), criada com `php artisan api-key:create`.'
+      description: 'API key do cliente (token do Laravel Sanctum), criada com `php artisan api-key:create`.'
   parameters:
     WebhookEndpointId:
       name: endpoint

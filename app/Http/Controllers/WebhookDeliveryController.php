@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\WebhookDeliveryStatus;
-use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Requests\ListWebhookDeliveriesRequest;
 use App\Http\Resources\WebhookDeliveryResource;
 use App\Http\Responses\ErrorResponse;
 use App\Jobs\SendWebhookDelivery;
+use App\Models\Tenant;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +23,7 @@ class WebhookDeliveryController extends Controller
 
         return WebhookDeliveryResource::collection(
             WebhookDelivery::query()
-                ->whereIn('webhook_endpoint_id', WebhookEndpoint::query()->forTenant(AuthenticateApiKey::tenantId($request))->select('id'))
+                ->whereIn('webhook_endpoint_id', WebhookEndpoint::query()->forTenant(Tenant::current($request)->id)->select('id'))
                 ->when(is_string($status), fn ($q) => $q->where('status', $status))
                 ->when(is_string($endpoint), fn ($q) => $q->where('webhook_endpoint_id', $endpoint))
                 ->orderByDesc('created_at')

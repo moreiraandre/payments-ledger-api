@@ -53,12 +53,12 @@ Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetário
 As rotas exigem `Authorization: Bearer <api key>`, exceto `/health`, `/up` e `POST /pix/callback` (chamado pelo PSP simulado).
 
 ```bash
-./vendor/bin/sail artisan api-key:create "Loja Exemplo" --plan=pro   # mostra a chave uma única vez
-curl -H "Authorization: Bearer sk_..." http://localhost:8000/charges
+./vendor/bin/sail artisan api-key:create "Loja Exemplo" --plan=pro   # mostra a chave (<id>|sk_...) uma única vez
+curl -H "Authorization: Bearer <chave>" http://localhost:8000/charges
 ./vendor/bin/sail artisan api-key:revoke <id>
 ```
 
-Só o hash SHA-256 da chave é gravado. Cada chave tem um limite por minuto conforme o plano (`free` 60, `pro` 600, `enterprise` 6000; ajustável por `API_RATE_LIMIT_*`). Acima dele a resposta é `429` (`rate_limited`) com `Retry-After`.
+As chaves são tokens do [Laravel Sanctum](https://laravel.com/docs/sanctum): só o hash SHA-256 é gravado. Cada chave tem um limite por minuto conforme o plano do cliente (`free` 60, `pro` 600, `enterprise` 6000; ajustável por `API_RATE_LIMIT_*`). Acima dele a resposta é `429` (`rate_limited`) com `Retry-After`.
 
 Cada chave pertence a um **tenant** (o nome passado em `api-key:create`; repetir o nome cria outra chave para o mesmo cliente). Cobranças, Pix, webhooks e `Idempotency-Key` são isolados por tenant: o recurso de outro cliente responde `404`, e cada evento só é entregue aos webhooks do dono. O ledger continua único, da plataforma, e não é exposto pela API. Dados criados antes dos tenants ficam no tenant `legacy`.
 

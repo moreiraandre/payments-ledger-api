@@ -2,7 +2,7 @@
 
 namespace App\Models\Concerns;
 
-use App\Http\Middleware\AuthenticateApiKey;
+use App\Models\Tenant;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +37,6 @@ trait BelongsToTenant
     public function resolveRouteBindingQuery($query, $value, $field = null): BuilderContract
     {
         return $this->resolveUuidRouteBindingQuery($query, $value, $field)
-            ->where($this->qualifyColumn('tenant_id'), AuthenticateApiKey::tenantId(request()));
+            ->where($this->qualifyColumn('tenant_id'), Tenant::current(request())->id);
     }
 }

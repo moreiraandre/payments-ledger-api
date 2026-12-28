@@ -6,6 +6,7 @@ use App\Enums\IdempotencyStatus;
 use App\Http\Exceptions\DiscardIdempotencyKey;
 use App\Http\Responses\ErrorResponse;
 use App\Models\IdempotencyKey;
+use App\Models\Tenant;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -46,7 +47,7 @@ class EnsureIdempotency
             );
         }
 
-        $scope = AuthenticateApiKey::tenantId($request).' '.$request->method().' /'.$request->path();
+        $scope = Tenant::current($request)->id.' '.$request->method().' /'.$request->path();
         $hash = $this->fingerprint($request);
 
         try {

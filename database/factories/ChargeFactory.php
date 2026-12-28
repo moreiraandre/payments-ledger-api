@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ApiPlan;
 use App\Enums\ChargeStatus;
 use App\Models\Charge;
 use App\Models\Tenant;
@@ -18,7 +19,7 @@ class ChargeFactory extends Factory
     public function definition(): array
     {
         return [
-            'tenant_id' => fn (): string => Tenant::query()->firstOrCreate(['name' => 'Default'])->id,
+            'tenant_id' => fn (): string => Tenant::query()->firstOrCreate(['name' => 'Default'], ['plan' => ApiPlan::Pro])->id,
             'amount' => fake()->numberBetween(100, 500_000),
             'currency' => 'BRL',
             'description' => fake()->sentence(3),

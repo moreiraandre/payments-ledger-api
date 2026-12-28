@@ -6,11 +6,10 @@ use App\Http\Controllers\ChargeTransitionController;
 use App\Http\Controllers\PixController;
 use App\Http\Controllers\WebhookDeliveryController;
 use App\Http\Controllers\WebhookEndpointController;
-use App\Http\Middleware\AuthenticateApiKey;
 use Illuminate\Support\Facades\Route;
 
 // Tudo aqui exige API key e conta no rate limit do plano dela.
-Route::middleware([AuthenticateApiKey::class, 'throttle:api-key'])->group(function (): void {
+Route::middleware(['auth:sanctum', 'throttle:api-key'])->group(function (): void {
     Route::get('/charges', [ChargeController::class, 'index']);
     Route::post('/charges', [ChargeController::class, 'store'])->middleware('idempotent');
     Route::get('/charges/{charge}', [ChargeController::class, 'show']);

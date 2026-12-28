@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ApiPlan;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -15,6 +16,6 @@ class TenantFactory extends Factory
      */
     public function definition(): array
     {
-        return ['name' => fake()->unique()->company()];
+        return ['name' => fake()->unique()->company(), 'plan' => ApiPlan::Pro];
     }
 }

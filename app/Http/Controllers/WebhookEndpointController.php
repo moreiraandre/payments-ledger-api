@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Requests\StoreWebhookEndpointRequest;
 use App\Http\Resources\WebhookEndpointResource;
+use App\Models\Tenant;
 use App\Models\WebhookEndpoint;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -17,7 +17,7 @@ class WebhookEndpointController extends Controller
     {
         return WebhookEndpointResource::collection(
             WebhookEndpoint::query()
-                ->forTenant(AuthenticateApiKey::tenantId($request))
+                ->forTenant(Tenant::current($request)->id)
                 ->orderBy('created_at')
                 ->orderBy('id')
                 ->get(),
@@ -32,7 +32,7 @@ class WebhookEndpointController extends Controller
 
         $endpoint = WebhookEndpoint::query()->create([
             'id' => (string) Str::uuid7(),
-            'tenant_id' => AuthenticateApiKey::tenantId($request),
+            'tenant_id' => Tenant::current($request)->id,
             'url' => $request->validated('url'),
             'secret' => $secret,
             'events' => $events,

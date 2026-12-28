@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\WebhookDeliveryStatus;
-use App\Http\Middleware\AuthenticateApiKey;
 use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -58,7 +57,7 @@ class WebhookDelivery extends Model
      */
     public function resolveRouteBindingQuery($query, $value, $field = null): BuilderContract
     {
-        $tenantId = AuthenticateApiKey::tenantId(request());
+        $tenantId = Tenant::current(request())->id;
 
         return $this->resolveUuidRouteBindingQuery($query, $value, $field)
             ->whereIn('webhook_endpoint_id', WebhookEndpoint::query()->forTenant($tenantId)->select('id'));

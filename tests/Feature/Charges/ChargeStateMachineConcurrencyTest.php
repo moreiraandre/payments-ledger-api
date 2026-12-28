@@ -2,7 +2,6 @@
 
 use App\Enums\ChargeStatus;
 use App\Ledger\SystemAccounts;
-use App\Models\ApiKey;
 use App\Models\Charge;
 use App\Models\ChargeTransition;
 use App\Models\LedgerTransaction;
@@ -16,11 +15,11 @@ uses(DatabaseTruncation::class);
 
 beforeEach(function () {
     // Os processos filhos se autenticam com esta chave.
-    ApiKey::factory()->create(['tenant_id' => TestCase::tenant()->id, 'key_hash' => ApiKey::hash('sk_concurrency_test')]);
+    TestCase::tenant()->tokens()->create(['name' => 'test', 'token' => hash('sha256', 'sk_concurrency_test'), 'abilities' => ['*']]);
 });
 
 afterEach(function () {
-    DB::statement('TRUNCATE TABLE tenants, api_keys, charge_transitions, charges, idempotency_keys, ledger_entries, ledger_transactions, accounts RESTART IDENTITY CASCADE');
+    DB::statement('TRUNCATE TABLE tenants, personal_access_tokens, charge_transitions, charges, idempotency_keys, ledger_entries, ledger_transactions, accounts RESTART IDENTITY CASCADE');
 });
 
 function startTransitionRequest(string $chargeId, string $verb): Process

@@ -3,6 +3,7 @@
 use App\Charges\Exceptions\InvalidChargeTransitionException;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Responses\ErrorResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(fn (MethodNotAllowedHttpException $e) => ErrorResponse::make(
             'method_not_allowed', 'Method not allowed.', 405, [], $e->getHeaders(),
+        ));
+
+        $exceptions->render(fn (AuthenticationException $e) => ErrorResponse::make(
+            'unauthenticated', 'Missing or invalid API key.', 401, [], ['WWW-Authenticate' => 'Bearer'],
         ));
 
         $exceptions->render(fn (ThrottleRequestsException $e) => ErrorResponse::make(

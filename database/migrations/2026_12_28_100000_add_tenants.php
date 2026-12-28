@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\ApiKey;
 use App\Models\Charge;
 use App\Models\OutboxEvent;
 use App\Models\Tenant;
@@ -12,28 +11,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    private const array TABLES = ['api_keys', 'charges', 'webhook_endpoints', 'outbox_events'];
+    private const array TABLES = ['charges', 'webhook_endpoints', 'outbox_events'];
 
     public function up(): void
     {
         Schema::create('tenants', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name')->unique();
+            $table->string('plan', 16)->default('free');
             $table->timestamps();
         });
+
+        DB::statement("ALTER TABLE tenants ADD CONSTRAINT tenants_plan_check CHECK (plan IN ('free', 'pro', 'enterprise'))");
 
         foreach (self::TABLES as $name) {
             Schema::table($name, function (Blueprint $table): void {
                 $table->foreignUuid('tenant_id')->nullable()->constrained('tenants')->restrictOnDelete();
                 $table->index('tenant_id');
             });
-        }
-
-        // Cada nome de cliente das chaves já emitidas vira um tenant.
-        foreach (ApiKey::query()->distinct()->pluck('client_name') as $client) {
-            if (is_string($client)) {
-                ApiKey::query()->where('client_name', $client)->toBase()->update(['tenant_id' => $this->tenantId($client)]);
-            }
         }
 
         // Dados anteriores aos tenants não têm dono conhecido: ficam num tenant à parte.
@@ -47,14 +42,10 @@ return new class extends Migration
             DB::statement("ALTER TABLE {$name} ALTER COLUMN tenant_id SET NOT NULL");
         }
 
-        Schema::table('api_keys', fn (Blueprint $table) => $table->dropColumn('client_name'));
     }
 
     public function down(): void
     {
-        Schema::table('api_keys', fn (Blueprint $table) => $table->string('client_name')->default(''));
-        DB::statement('UPDATE api_keys SET client_name = tenants.name FROM tenants WHERE tenants.id = api_keys.tenant_id');
-
         foreach (self::TABLES as $name) {
             Schema::table($name, fn (Blueprint $table) => $table->dropConstrainedForeignId('tenant_id'));
         }

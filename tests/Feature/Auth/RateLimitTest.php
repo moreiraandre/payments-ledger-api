@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\ApiPlan;
+use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -8,7 +9,7 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => config(['api.rate_limits' => ['free' => 2, 'pro' => 4, 'enterprise' => 6]]));
 
 it('limits requests per minute according to the plan', function (ApiPlan $plan, int $limit) {
-    $this->withApiKey($plan);
+    $this->withApiKey(Tenant::factory()->create(['plan' => $plan]));
 
     for ($i = 1; $i <= $limit; $i++) {
         $this->getJson('/charges')->assertOk()
@@ -27,7 +28,8 @@ it('limits requests per minute according to the plan', function (ApiPlan $plan, 
 ]);
 
 it('counts each key separately and resets after a minute', function () {
-    $this->withApiKey(ApiPlan::Free);
+    $tenant = Tenant::factory()->create(['plan' => ApiPlan::Free]);
+    $this->withApiKey($tenant);
     $this->getJson('/charges')->assertOk();
     $this->getJson('/charges')->assertOk();
     $this->getJson('/charges')->assertTooManyRequests();
@@ -37,6 +39,6 @@ it('counts each key separately and resets after a minute', function () {
     $this->getJson('/charges')->assertOk();
     $this->getJson('/charges')->assertTooManyRequests();
 
-    $this->withApiKey(ApiPlan::Free);
+    $this->withApiKey($tenant); // outra chave do mesmo tenant
     $this->getJson('/charges')->assertOk();
 });

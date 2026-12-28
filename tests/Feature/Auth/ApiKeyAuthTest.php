@@ -1,8 +1,9 @@
 <?php
 
 use App\Enums\ApiPlan;
-use App\Models\ApiKey;
 use App\Models\Charge;
+use App\Models\PersonalAccessToken;
+use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Artisan;
@@ -33,13 +34,16 @@ it('requires an API key on every API route', function () {
     }
 });
 
-it('rejects an unknown key, the stored hash and a revoked key', function () {
-    $apiKey = $this->withApiKey();
+it('rejects an unknown key, a malformed one, the stored hash and a revoked key', function () {
+    $this->withApiKey();
+    $hash = PersonalAccessToken::query()->sole()->token;
 
-    $this->withToken('sk_unknown')->getJson('/charges')->assertUnauthorized();
-    $this->withToken($apiKey->key_hash)->getJson('/charges')->assertUnauthorized();
+    foreach (['sk_unknown', 'abc|sk_unknown', '1|sk_unknown', Str::uuid7().'|sk_unknown', $hash] as $token) {
+        $this->withToken($token)->getJson('/charges')->assertUnauthorized();
+    }
 
-    $this->withApiKey()->update(['revoked_at' => now()]);
+    $plainText = $this->withApiKey();
+    PersonalAccessToken::findToken($plainText)?->delete();
     $this->getJson('/charges')->assertUnauthorized();
 });
 
@@ -57,27 +61,35 @@ it('keeps health checks and the Pix callback public', function () {
 
 it('shows the key once on creation and stores only its hash', function () {
     expect(Artisan::call('api-key:create', ['client' => 'Loja', '--plan' => 'pro']))->toBe(0);
-    preg_match('/sk_[0-9a-f]{64}/', Artisan::output(), $matches);
+    preg_match('/\S+\|sk_\S+/', Artisan::output(), $matches);
     $plainText = $matches[0];
-    $apiKey = ApiKey::query()->sole();
+    $token = PersonalAccessToken::query()->sole();
 
-    expect($apiKey->plan)->toBe(ApiPlan::Pro)
-        ->and($apiKey->key_hash)->toBe(hash('sha256', $plainText))
-        ->and(json_encode($apiKey->getAttributes()))->not->toContain($plainText);
+    expect(Tenant::query()->sole()->plan)->toBe(ApiPlan::Pro)
+        ->and($token->token)->toBe(hash('sha256', Str::after($plainText, '|')))
+        ->and(json_encode($token->getAttributes()))->not->toContain(Str::after($plainText, '|'));
 
     $this->withToken($plainText)->getJson('/charges')->assertOk();
+});
+
+it('keeps the client plan when another key is created without --plan', function () {
+    $this->artisan('api-key:create', ['client' => 'Loja', '--plan' => 'enterprise'])->assertSuccessful();
+    $this->artisan('api-key:create', ['client' => 'Loja'])->assertSuccessful();
+
+    expect(Tenant::query()->sole()->plan)->toBe(ApiPlan::Enterprise)
+        ->and(PersonalAccessToken::query()->count())->toBe(2);
 });
 
 it('rejects an unknown plan', function () {
     $this->artisan('api-key:create', ['client' => 'Loja', '--plan' => 'gold'])->assertFailed();
 
-    expect(ApiKey::query()->count())->toBe(0);
+    expect(PersonalAccessToken::query()->count())->toBe(0);
 });
 
 it('revokes a key', function () {
-    $apiKey = $this->withApiKey();
+    $this->withApiKey();
 
-    $this->artisan('api-key:revoke', ['id' => $apiKey->id])->assertSuccessful();
+    $this->artisan('api-key:revoke', ['id' => PersonalAccessToken::query()->sole()->id])->assertSuccessful();
     $this->getJson('/charges')->assertUnauthorized();
 
     $this->artisan('api-key:revoke', ['id' => 'nope'])->assertFailed();

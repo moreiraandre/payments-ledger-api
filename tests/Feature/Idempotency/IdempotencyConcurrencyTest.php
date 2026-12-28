@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\ApiKey;
 use App\Models\Charge;
 use App\Models\IdempotencyKey;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -13,11 +12,11 @@ uses(DatabaseTruncation::class);
 
 beforeEach(function () {
     // Os processos filhos se autenticam com esta chave.
-    ApiKey::factory()->create(['tenant_id' => TestCase::tenant()->id, 'key_hash' => ApiKey::hash('sk_concurrency_test')]);
+    TestCase::tenant()->tokens()->create(['name' => 'test', 'token' => hash('sha256', 'sk_concurrency_test'), 'abilities' => ['*']]);
 });
 
 afterEach(function () {
-    DB::statement('TRUNCATE TABLE tenants, api_keys, idempotency_keys, charges RESTART IDENTITY CASCADE');
+    DB::statement('TRUNCATE TABLE tenants, personal_access_tokens, idempotency_keys, charges RESTART IDENTITY CASCADE');
 });
 
 /**

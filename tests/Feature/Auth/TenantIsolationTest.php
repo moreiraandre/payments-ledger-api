@@ -18,7 +18,7 @@ beforeEach(function () {
 /** Autentica como `$tenant`. */
 function actingAsTenant(Tenant $tenant): void
 {
-    test()->withApiKey(tenant: $tenant);
+    test()->withApiKey($tenant);
 }
 
 it('hides charges from other tenants on every charge route', function () {

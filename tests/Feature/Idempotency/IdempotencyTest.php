@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\AuthenticateApiKey;
 use App\Models\Charge;
 use App\Models\IdempotencyKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,7 +115,7 @@ it('releases the key when the request fails with a server error so it can be ret
         abort_if($calls === 1, 500);
 
         return response()->json(['ok' => true], 201);
-    })->middleware([AuthenticateApiKey::class, 'idempotent']);
+    })->middleware(['auth:sanctum', 'idempotent']);
 
     $this->postJson('/_flaky', ['a' => 1], ['Idempotency-Key' => 'retry-me'])->assertStatus(500);
     expect(IdempotencyKey::count())->toBe(0);
