@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use OpenTelemetry\SDK\Sdk;
 use Tests\TestCase;
 
 uses(RefreshDatabase::class);
@@ -81,4 +82,8 @@ it('keeps the original id when a delivery is resent by another request', functio
 
     expect($logged)->toBe(['first']);
     expect(Http::recorded()->last()[0]->header('X-Correlation-ID'))->toBe(['first']);
+});
+
+it('runs the tests with telemetry disabled', function () {
+    expect(Sdk::isDisabled())->toBeTrue();
 });
