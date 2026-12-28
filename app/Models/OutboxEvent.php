@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
+ * @property string $tenant_id
  * @property string $type
  * @property string $aggregate_type
  * @property string $aggregate_id

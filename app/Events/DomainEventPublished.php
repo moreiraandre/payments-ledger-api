@@ -20,5 +20,6 @@ final readonly class DomainEventPublished
         public string $aggregateId,
         public array $payload,
         public Carbon $occurredAt,
+        public string $tenantId,
     ) {}
 }

@@ -21,6 +21,7 @@ final class OutboxRecorder
         $type = $to === ChargeStatus::Pending ? 'charge.created' : 'charge.'.$to->value;
 
         $event = OutboxEvent::create([
+            'tenant_id' => $charge->tenant_id,
             'type' => $type,
             'aggregate_type' => 'charge',
             'aggregate_id' => $charge->id,

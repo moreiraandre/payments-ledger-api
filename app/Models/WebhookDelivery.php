@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WebhookDeliveryStatus;
+use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +26,9 @@ use Illuminate\Support\Carbon;
  */
 class WebhookDelivery extends Model
 {
-    use HasUuids;
+    use HasUuids {
+        resolveRouteBindingQuery as resolveUuidRouteBindingQuery;
+    }
 
     /** @var list<string> */
     protected $guarded = [];
@@ -43,6 +46,21 @@ class WebhookDelivery extends Model
             'locked_until' => 'datetime',
             'delivered_at' => 'datetime',
         ];
+    }
+
+    /**
+     * A entrega pertence ao tenant do endpoint; a de outro tenant não é encontrada (404).
+     *
+     * @param  Model|BuilderContract  $query
+     * @param  mixed  $value
+     * @param  string|null  $field
+     */
+    public function resolveRouteBindingQuery($query, $value, $field = null): BuilderContract
+    {
+        $tenantId = Tenant::current(request())->id;
+
+        return $this->resolveUuidRouteBindingQuery($query, $value, $field)
+            ->whereIn('webhook_endpoint_id', WebhookEndpoint::query()->forTenant($tenantId)->select('id'));
     }
 
     /**

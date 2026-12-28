@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Para cada endpoint ativo inscrito no evento cria uma entrega (idempotente por endpoint+evento,
+ * Para cada endpoint ativo do tenant dono do evento inscrito no evento cria uma entrega (idempotente por endpoint+evento,
  * já que o outbox entrega "pelo menos uma vez") e dispara o envio.
  */
 class CreateWebhookDeliveries
@@ -26,7 +26,7 @@ class CreateWebhookDeliveries
             'data' => $event->payload,
         ];
 
-        WebhookEndpoint::query()->where('active', true)->get()
+        WebhookEndpoint::query()->forTenant($event->tenantId)->where('active', true)->get()
             ->filter(fn (WebhookEndpoint $endpoint): bool => $endpoint->subscribesTo($event->type))
             ->each(function (WebhookEndpoint $endpoint) use ($event, $body): void {
                 try {

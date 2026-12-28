@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 const PAYLOAD = ['amount' => 2500, 'currency' => 'BRL', 'description' => 'Pedido 42'];
 
 function postCharge(mixed $test, array $payload = PAYLOAD, ?string $key = 'key-1')
@@ -113,7 +115,7 @@ it('releases the key when the request fails with a server error so it can be ret
         abort_if($calls === 1, 500);
 
         return response()->json(['ok' => true], 201);
-    })->middleware('idempotent');
+    })->middleware(['auth:sanctum', 'idempotent']);
 
     $this->postJson('/_flaky', ['a' => 1], ['Idempotency-Key' => 'retry-me'])->assertStatus(500);
     expect(IdempotencyKey::count())->toBe(0);

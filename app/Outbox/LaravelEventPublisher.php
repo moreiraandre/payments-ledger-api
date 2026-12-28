@@ -19,6 +19,7 @@ final class LaravelEventPublisher implements EventPublisher
             aggregateId: $event->aggregate_id,
             payload: $event->payload,
             occurredAt: $event->created_at,
+            tenantId: $event->tenant_id,
         ));
     }
 }

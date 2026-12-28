@@ -12,8 +12,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Tests\TestCase;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => $this->withApiKey());
 
 function pendingBrlCharge(int $amount = 2500): Charge
 {
@@ -213,6 +216,7 @@ it('runs the whole flow: create charge, generate Pix, simulate payment, webhook 
     Http::fake(['client.test/*' => Http::response('ok', 200)]);
     config(['webhooks.require_https' => true, 'webhooks.allow_private_hosts' => false]);
     WebhookEndpoint::query()->create([
+        'tenant_id' => TestCase::tenant()->id,
         'id' => (string) Str::uuid7(), 'url' => 'https://client.test/hooks', 'secret' => 'whsec_test',
         'events' => ['charge.authorized', 'charge.captured'], 'active' => true,
     ]);

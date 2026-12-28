@@ -2,9 +2,11 @@ openapi: 3.1.0
 info:
   title: payments-ledger-api
   version: 0.1.0
-  description: API de cobranças. Valores monetários são sempre inteiros em centavos.
+  description: API de cobranças. Valores monetários são sempre inteiros em centavos. Cada API key pertence a um tenant; recursos de outro tenant respondem 404.
 servers:
   - url: http://localhost:8000
+security:
+  - apiKey: []
 paths:
   /charges:
     post:
@@ -29,6 +31,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateChargeRequest'
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '201':
           description: Cobrança criada
           headers:
@@ -72,6 +76,8 @@ paths:
           in: query
           schema: { type: integer, minimum: 1, default: 1 }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Página de cobranças
           content:
@@ -97,6 +103,8 @@ paths:
           required: true
           schema: { type: string }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Cobrança
           content:
@@ -126,6 +134,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/TransitionRequest' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Cobrança no novo estado
           content:
@@ -161,6 +171,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/TransitionRequest' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Cobrança no novo estado
           content:
@@ -196,6 +208,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/TransitionRequest' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Cobrança no novo estado
           content:
@@ -231,6 +245,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/TransitionRequest' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Cobrança no novo estado
           content:
@@ -259,6 +275,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ChargeId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Histórico
           content:
@@ -281,6 +299,8 @@ paths:
       operationId: listWebhookEndpoints
       tags: [Webhooks]
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Endpoints
           content:
@@ -305,6 +325,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CreateWebhookEndpointRequest' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '201':
           description: Criado
           headers:
@@ -330,6 +352,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/WebhookEndpointId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '204': { description: Removido }
         '404':
           description: Endpoint não encontrado
@@ -347,6 +371,8 @@ paths:
         - { name: per_page, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 15 } }
         - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Página de entregas
           content:
@@ -369,6 +395,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/WebhookDeliveryId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Entrega
           content:
@@ -394,6 +422,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/WebhookDeliveryId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '202':
           description: Reenviada (a resposta já traz o resultado da primeira nova tentativa, se ela rodou)
           content:
@@ -425,6 +455,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ChargeId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '201':
           description: Pix gerado
           content:
@@ -457,6 +489,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ChargeId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Pix
           content:
@@ -479,6 +513,8 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ChargeId' }
       responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '200':
           description: Pagamento confirmado
           content:
@@ -501,6 +537,7 @@ paths:
         Idempotente: repetir o mesmo `end_to_end_id` devolve o pagamento já confirmado (200) sem novo lançamento.
         **Sem autenticação nesta simulação**; um PSP real assinaria o callback.
       operationId: pixCallback
+      security: []
       tags: [Pix simulado]
       requestBody:
         required: true
@@ -529,6 +566,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: 'API key do cliente (token do Laravel Sanctum), criada com `php artisan api-key:create`.'
   parameters:
     WebhookEndpointId:
       name: endpoint
@@ -551,6 +593,22 @@ components:
       required: false
       schema: { type: string, minLength: 1, maxLength: 255 }
   responses:
+    Unauthenticated:
+      description: API key ausente, inválida ou revogada (`unauthenticated`)
+      headers:
+        WWW-Authenticate: { schema: { type: string } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    RateLimited:
+      description: Limite de requisições por minuto do plano excedido (`rate_limited`)
+      headers:
+        Retry-After: { schema: { type: integer }, description: Segundos até poder tentar de novo }
+        X-RateLimit-Limit: { schema: { type: integer } }
+        X-RateLimit-Remaining: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     ValidationError:
       description: Dados inválidos
       content:
@@ -712,7 +770,7 @@ components:
           properties:
             code:
               type: string
-              examples: [validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, delivery_pending, pix_not_found, pix_expired, pix_amount_mismatch, pix_already_paid, server_error]
+              examples: [unauthenticated, rate_limited, validation_error, not_found, method_not_allowed, idempotency_key_reused, idempotency_request_in_progress, invalid_transition, delivery_pending, pix_not_found, pix_expired, pix_amount_mismatch, pix_already_paid, server_error]
             message: { type: string }
             details:
               type: object

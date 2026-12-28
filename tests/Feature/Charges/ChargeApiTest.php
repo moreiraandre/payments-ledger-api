@@ -5,6 +5,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 const CHARGE_STRUCTURE = ['id', 'amount', 'currency', 'description', 'status', 'metadata', 'created_at', 'updated_at'];
 
 it('creates a charge', function () {

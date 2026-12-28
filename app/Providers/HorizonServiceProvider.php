@@ -29,7 +29,7 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     protected function gate(): void
     {
         // Em ambiente local o Horizon é liberado automaticamente. Fora dele ninguém acessa o
-        // dashboard até existir autenticação (issue de API key / auth).
+        // dashboard: API key autentica clientes da API, não operadores no navegador.
         Gate::define('viewHorizon', fn (?Authenticatable $user = null): bool => false);
     }
 }
