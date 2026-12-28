@@ -98,6 +98,17 @@ services:
                 - ping
             retries: 3
             timeout: 5s
+    # Grafana + Loki + Tempo + Prometheus + coletor OTLP, só para desenvolvimento (docs/observability.md).
+    lgtm:
+        image: 'grafana/otel-lgtm:0.44.0'
+        profiles: ['observability']
+        ports:
+            - '${FORWARD_GRAFANA_PORT:-3000}:3000'
+        environment:
+            # O PHP exporta métricas como delta (cada requisição é um processo); o Prometheus precisa acumular.
+            PROMETHEUS_EXTRA_ARGS: '--enable-feature=otlp-deltatocumulative'
+        networks:
+            - sail
 networks:
     sail:
         driver: bridge

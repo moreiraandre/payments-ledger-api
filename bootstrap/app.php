@@ -1,6 +1,7 @@
 <?php
 
 use App\Charges\Exceptions\InvalidChargeTransitionException;
+use App\Http\Middleware\AssignCorrelationId;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Responses\ErrorResponse;
 use Illuminate\Auth\AuthenticationException;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(AssignCorrelationId::class);
         $middleware->alias(['idempotent' => EnsureIdempotency::class]);
         // API sem tela de login: sem isto, um 401 pedido sem `Accept: application/json` vira 500.
         $middleware->redirectGuestsTo(fn () => null);

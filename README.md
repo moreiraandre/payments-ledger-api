@@ -125,6 +125,11 @@ tentativas e reenvio manual. Como validar a assinatura (PHP, Node, Python): [`do
 simula o pagamento (o mesmo caminho do callback `POST /pix/callback`), que captura a cobrança, lança no ledger e
 dispara os webhooks. Detalhes do payload e do CRC16 em [`docs/pix.md`](docs/pix.md).
 
+## Observabilidade
+
+Logs JSON com correlation id (`X-Correlation-ID`, propagado da requisição aos jobs e webhooks), métricas e traces
+com OpenTelemetry, visualizados no Grafana. Passo a passo em [`docs/observability.md`](docs/observability.md).
+
 ## Qualidade
 
 A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:

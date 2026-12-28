@@ -4,10 +4,14 @@ namespace App\Outbox;
 
 use App\Enums\ChargeStatus;
 use App\Enums\OutboxStatus;
+use App\Http\Middleware\AssignCorrelationId;
 use App\Jobs\PublishOutboxEvent;
 use App\Models\Charge;
 use App\Models\OutboxEvent;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Keepsuit\LaravelOpenTelemetry\Facades\Meter;
 
 /**
  * Grava eventos de domínio no outbox. Deve ser chamado DENTRO da transação da mudança de
@@ -22,6 +26,8 @@ final class OutboxRecorder
 
         $event = OutboxEvent::create([
             'tenant_id' => $charge->tenant_id,
+            // Gravado porque o varredor publica fora da requisição, sem o Context original.
+            'correlation_id' => Context::get(AssignCorrelationId::KEY),
             'type' => $type,
             'aggregate_type' => 'charge',
             'aggregate_id' => $charge->id,
@@ -47,6 +53,11 @@ final class OutboxRecorder
 
         // Caminho rápido: só dispara depois do commit. O varredor cobre o caso de falha aqui.
         DB::afterCommit(fn () => PublishOutboxEvent::dispatch($event->id));
+
+        DB::afterCommit(function () use ($charge, $type, $event): void {
+            Log::info('charge event recorded', ['type' => $type, 'charge_id' => $charge->id, 'event_id' => $event->id]);
+            Meter::counter('charge.events')->add(1, ['type' => $type]);
+        });
 
         return $event;
     }

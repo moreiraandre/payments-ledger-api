@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
+ * @property string|null $correlation_id
  * @property string $webhook_endpoint_id
  * @property string $outbox_event_id
  * @property string $event_type
