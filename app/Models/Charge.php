@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ChargeStatus;
+use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\ChargeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
+ * @property string $tenant_id
  * @property int $amount
  * @property string $currency
  * @property string|null $description
@@ -22,11 +23,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['amount', 'currency', 'description', 'status', 'metadata'])]
+#[Fillable(['tenant_id', 'amount', 'currency', 'description', 'status', 'metadata'])]
 class Charge extends Model
 {
     /** @use HasFactory<ChargeFactory> */
-    use HasFactory, HasUuids;
+    use BelongsToTenant, HasFactory;
 
     /** @var array<string, mixed> */
     protected $attributes = [

@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: payments-ledger-api
   version: 0.1.0
-  description: API de cobranças. Valores monetários são sempre inteiros em centavos.
+  description: API de cobranças. Valores monetários são sempre inteiros em centavos. Cada API key pertence a um tenant; recursos de outro tenant respondem 404.
 servers:
   - url: http://localhost:8000
 security:

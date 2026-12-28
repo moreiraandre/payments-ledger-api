@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ChargeStatus;
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Requests\ListChargesRequest;
 use App\Http\Requests\StoreChargeRequest;
 use App\Http\Resources\ChargeResource;
@@ -21,6 +22,7 @@ class ChargeController extends Controller
         $perPage = $request->integer('per_page', 15);
 
         $charges = Charge::query()
+            ->forTenant(AuthenticateApiKey::tenantId($request))
             ->when(is_string($status), fn ($query) => $query->where('status', $status))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -33,7 +35,10 @@ class ChargeController extends Controller
     public function store(StoreChargeRequest $request, OutboxRecorder $outbox): JsonResponse
     {
         $charge = DB::transaction(function () use ($request, $outbox): Charge {
-            $charge = Charge::create($request->validated());
+            $charge = Charge::create([
+                ...$request->validated(),
+                'tenant_id' => AuthenticateApiKey::tenantId($request),
+            ]);
 
             ChargeTransition::create([
                 'charge_id' => $charge->id,

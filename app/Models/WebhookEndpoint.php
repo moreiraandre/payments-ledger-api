@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
+ * @property string $tenant_id
  * @property string $url
  * @property string $secret
  * @property list<string> $events
@@ -18,7 +19,7 @@ use Illuminate\Support\Carbon;
  */
 class WebhookEndpoint extends Model
 {
-    use HasUuids;
+    use BelongsToTenant;
 
     /** @var list<string> */
     protected $guarded = [];

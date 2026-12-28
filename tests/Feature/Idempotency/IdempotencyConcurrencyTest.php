@@ -6,17 +6,18 @@ use App\Models\IdempotencyKey;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
+use Tests\TestCase;
 
 // Processos separados enxergam apenas dados commitados: por isso truncate, e não transação.
 uses(DatabaseTruncation::class);
 
 beforeEach(function () {
     // Os processos filhos se autenticam com esta chave.
-    ApiKey::factory()->create(['key_hash' => ApiKey::hash('sk_concurrency_test')]);
+    ApiKey::factory()->create(['tenant_id' => TestCase::tenant()->id, 'key_hash' => ApiKey::hash('sk_concurrency_test')]);
 });
 
 afterEach(function () {
-    DB::statement('TRUNCATE TABLE api_keys, idempotency_keys, charges RESTART IDENTITY CASCADE');
+    DB::statement('TRUNCATE TABLE tenants, api_keys, idempotency_keys, charges RESTART IDENTITY CASCADE');
 });
 
 /**

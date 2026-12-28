@@ -6,6 +6,7 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
+use Tests\TestCase;
 
 // Processos separados enxergam apenas dados commitados: por isso truncate, e não transação.
 uses(DatabaseTruncation::class);
@@ -43,6 +44,7 @@ it('publishes every event exactly once when several workers sweep at the same ti
     $total = 24;
     foreach (range(1, $total) as $i) {
         OutboxEvent::create([
+            'tenant_id' => TestCase::tenant()->id,
             'type' => 'charge.captured',
             'aggregate_type' => 'charge',
             'aggregate_id' => "agg-{$i}",

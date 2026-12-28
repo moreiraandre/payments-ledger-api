@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Http\Middleware\AuthenticateApiKey;
-use App\Models\ApiKey;
 use App\Outbox\EventPublisher;
 use App\Outbox\LaravelEventPublisher;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -28,8 +27,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Um contador por API key, com o limite do plano. Roda sempre depois de `AuthenticateApiKey`.
         RateLimiter::for('api-key', function (Request $request): Limit {
-            /** @var ApiKey $apiKey */
-            $apiKey = $request->attributes->get(AuthenticateApiKey::ATTRIBUTE);
+            $apiKey = AuthenticateApiKey::apiKey($request);
 
             return Limit::perMinute($apiKey->plan->requestsPerMinute())->by($apiKey->id);
         });

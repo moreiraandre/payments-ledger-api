@@ -9,23 +9,32 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
- * @property string $client_name
+ * @property string $tenant_id
  * @property ApiPlan $plan
  * @property string $key_hash
  * @property Carbon|null $revoked_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['client_name', 'plan', 'key_hash', 'revoked_at'])]
+#[Fillable(['tenant_id', 'plan', 'key_hash', 'revoked_at'])]
 #[Hidden(['key_hash'])]
 class ApiKey extends Model
 {
     /** @use HasFactory<ApiKeyFactory> */
     use HasFactory, HasUuids;
+
+    /**
+     * @return BelongsTo<Tenant, $this>
+     */
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
 
     /**
      * @return array<string, string>

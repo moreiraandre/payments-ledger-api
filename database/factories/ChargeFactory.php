@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\ChargeStatus;
 use App\Models\Charge;
+use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -17,6 +18,7 @@ class ChargeFactory extends Factory
     public function definition(): array
     {
         return [
+            'tenant_id' => fn (): string => Tenant::query()->firstOrCreate(['name' => 'Default'])->id,
             'amount' => fake()->numberBetween(100, 500_000),
             'currency' => 'BRL',
             'description' => fake()->sentence(3),

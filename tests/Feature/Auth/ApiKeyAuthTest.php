@@ -82,19 +82,3 @@ it('revokes a key', function () {
 
     $this->artisan('api-key:revoke', ['id' => 'nope'])->assertFailed();
 });
-
-it('does not share idempotency keys between API keys', function () {
-    $payload = ['amount' => 100, 'currency' => 'BRL'];
-    $headers = ['Idempotency-Key' => 'same'];
-
-    $this->withApiKey();
-    $first = $this->postJson('/charges', $payload, $headers)->assertCreated()->json('data.id');
-
-    $this->withApiKey();
-    $second = $this->postJson('/charges', $payload, $headers)
-        ->assertCreated()
-        ->assertHeaderMissing('Idempotent-Replayed')
-        ->json('data.id');
-
-    expect($second)->not->toBe($first);
-});

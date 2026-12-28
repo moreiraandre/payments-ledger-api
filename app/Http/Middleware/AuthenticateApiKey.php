@@ -7,6 +7,7 @@ use App\Models\ApiKey;
 use Closure;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Http\Request;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,5 +36,22 @@ class AuthenticateApiKey implements AuthenticatesRequests
         $request->attributes->set(self::ATTRIBUTE, $apiKey);
 
         return $next($request);
+    }
+
+    /** A chave que autenticou a requisição; só existe em rotas protegidas por este middleware. */
+    public static function apiKey(Request $request): ApiKey
+    {
+        $apiKey = $request->attributes->get(self::ATTRIBUTE);
+
+        if (! $apiKey instanceof ApiKey) {
+            throw new LogicException('The request was not authenticated with an API key.');
+        }
+
+        return $apiKey;
+    }
+
+    public static function tenantId(Request $request): string
+    {
+        return self::apiKey($request)->tenant_id;
     }
 }

@@ -4,11 +4,12 @@ namespace App\Console\Commands;
 
 use App\Enums\ApiPlan;
 use App\Models\ApiKey;
+use App\Models\Tenant;
 use Illuminate\Console\Command;
 
 class CreateApiKey extends Command
 {
-    protected $signature = 'api-key:create {client : Nome do cliente} {--plan=free : free, pro ou enterprise}';
+    protected $signature = 'api-key:create {client : Nome do cliente (tenant); repetir o nome cria outra chave para o mesmo cliente} {--plan=free : free, pro ou enterprise}';
 
     protected $description = 'Cria uma API key e a exibe uma única vez';
 
@@ -32,7 +33,7 @@ class CreateApiKey extends Command
 
         $plainText = ApiKey::generatePlainText();
         $apiKey = ApiKey::query()->create([
-            'client_name' => $client,
+            'tenant_id' => Tenant::query()->firstOrCreate(['name' => trim($client)])->id,
             'plan' => $plan,
             'key_hash' => ApiKey::hash($plainText),
         ]);

@@ -60,7 +60,7 @@ curl -H "Authorization: Bearer sk_..." http://localhost:8000/charges
 
 Só o hash SHA-256 da chave é gravado. Cada chave tem um limite por minuto conforme o plano (`free` 60, `pro` 600, `enterprise` 6000; ajustável por `API_RATE_LIMIT_*`). Acima dele a resposta é `429` (`rate_limited`) com `Retry-After`.
 
-A autenticação **não isola dados**: toda chave válida enxerga todas as cobranças e webhooks.
+Cada chave pertence a um **tenant** (o nome passado em `api-key:create`; repetir o nome cria outra chave para o mesmo cliente). Cobranças, Pix, webhooks e `Idempotency-Key` são isolados por tenant: o recurso de outro cliente responde `404`, e cada evento só é entregue aos webhooks do dono. O ledger continua único, da plataforma, e não é exposto pela API. Dados criados antes dos tenants ficam no tenant `legacy`.
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ No Sail, os serviços `horizon` e `scheduler` sobem junto com `sail up -d`. O da
 
 `POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):
 
-- a `Idempotency-Key` vale por API key;
+- a `Idempotency-Key` vale por tenant;
 - mesma chave + mesmo corpo: devolve a resposta original, com `Idempotent-Replayed: true`, sem criar outra cobrança;
 - mesma chave + corpo diferente: `422` (`idempotency_key_reused`);
 - requisições simultâneas com a mesma chave criam uma única cobrança (a chave é reservada na mesma transação de banco);
