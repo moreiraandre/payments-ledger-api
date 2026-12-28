@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ApiKey;
 use App\Models\Charge;
 use App\Models\IdempotencyKey;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -9,8 +10,13 @@ use Symfony\Component\Process\Process;
 // Processos separados enxergam apenas dados commitados: por isso truncate, e não transação.
 uses(DatabaseTruncation::class);
 
+beforeEach(function () {
+    // Os processos filhos se autenticam com esta chave.
+    ApiKey::factory()->create(['key_hash' => ApiKey::hash('sk_concurrency_test')]);
+});
+
 afterEach(function () {
-    DB::statement('TRUNCATE TABLE idempotency_keys, charges RESTART IDENTITY CASCADE');
+    DB::statement('TRUNCATE TABLE api_keys, idempotency_keys, charges RESTART IDENTITY CASCADE');
 });
 
 /**
@@ -19,7 +25,7 @@ afterEach(function () {
 function startChargeRequest(string $key, int $amount): Process
 {
     $code = sprintf(
-        "\$r = app(Illuminate\\Contracts\\Http\\Kernel::class)->handle(Illuminate\\Http\\Request::create('/charges', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_IDEMPOTENCY_KEY' => '%s'], '{\"amount\":%d,\"currency\":\"BRL\"}')); echo 'RESULT|'.\$r->getStatusCode().'|'.(\$r->headers->get('Idempotent-Replayed') ?? 'no').'|'.\$r->getContent();",
+        "\$r = app(Illuminate\\Contracts\\Http\\Kernel::class)->handle(Illuminate\\Http\\Request::create('/charges', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer sk_concurrency_test', 'HTTP_IDEMPOTENCY_KEY' => '%s'], '{\"amount\":%d,\"currency\":\"BRL\"}')); echo 'RESULT|'.\$r->getStatusCode().'|'.(\$r->headers->get('Idempotent-Replayed') ?? 'no').'|'.\$r->getContent();",
         $key,
         $amount,
     );

@@ -15,6 +15,8 @@ use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 function pendingBrlCharge(int $amount = 2500): Charge
 {
     return Charge::factory()->create(['amount' => $amount, 'currency' => 'BRL', 'status' => ChargeStatus::Pending]);

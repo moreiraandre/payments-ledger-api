@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
@@ -41,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(fn (MethodNotAllowedHttpException $e) => ErrorResponse::make(
             'method_not_allowed', 'Method not allowed.', 405, [], $e->getHeaders(),
+        ));
+
+        $exceptions->render(fn (ThrottleRequestsException $e) => ErrorResponse::make(
+            'rate_limited', 'Too many requests.', 429, [], $e->getHeaders(),
         ));
 
         $exceptions->render(fn (HttpExceptionInterface $e) => ErrorResponse::make(

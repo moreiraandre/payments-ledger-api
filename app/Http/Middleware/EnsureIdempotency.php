@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\IdempotencyStatus;
 use App\Http\Exceptions\DiscardIdempotencyKey;
 use App\Http\Responses\ErrorResponse;
+use App\Models\ApiKey;
 use App\Models\IdempotencyKey;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Idempotência por `Idempotency-Key`.
  *
+ * - A chave vale por API key: clientes diferentes podem usar o mesmo valor sem se enxergar.
  * - Mesma chave + mesmo corpo: devolve a resposta original (header `Idempotent-Replayed: true`)
  *   sem reprocessar.
  * - Mesma chave + corpo diferente: 422 `idempotency_key_reused`.
@@ -45,7 +47,9 @@ class EnsureIdempotency
             );
         }
 
-        $scope = $request->method().' /'.$request->path();
+        /** @var ApiKey $apiKey */
+        $apiKey = $request->attributes->get(AuthenticateApiKey::ATTRIBUTE);
+        $scope = $apiKey->id.' '.$request->method().' /'.$request->path();
         $hash = $this->fingerprint($request);
 
         try {

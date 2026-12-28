@@ -2,6 +2,7 @@
 
 use App\Enums\ChargeStatus;
 use App\Ledger\SystemAccounts;
+use App\Models\ApiKey;
 use App\Models\Charge;
 use App\Models\ChargeTransition;
 use App\Models\LedgerTransaction;
@@ -12,14 +13,19 @@ use Symfony\Component\Process\Process;
 // Processos separados enxergam apenas dados commitados: por isso truncate, e não transação.
 uses(DatabaseTruncation::class);
 
+beforeEach(function () {
+    // Os processos filhos se autenticam com esta chave.
+    ApiKey::factory()->create(['key_hash' => ApiKey::hash('sk_concurrency_test')]);
+});
+
 afterEach(function () {
-    DB::statement('TRUNCATE TABLE charge_transitions, charges, idempotency_keys, ledger_entries, ledger_transactions, accounts RESTART IDENTITY CASCADE');
+    DB::statement('TRUNCATE TABLE api_keys, charge_transitions, charges, idempotency_keys, ledger_entries, ledger_transactions, accounts RESTART IDENTITY CASCADE');
 });
 
 function startTransitionRequest(string $chargeId, string $verb): Process
 {
     $code = sprintf(
-        "\$r = app(Illuminate\\Contracts\\Http\\Kernel::class)->handle(Illuminate\\Http\\Request::create('/charges/%s/%s', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '{}')); echo 'RESULT|'.\$r->getStatusCode();",
+        "\$r = app(Illuminate\\Contracts\\Http\\Kernel::class)->handle(Illuminate\\Http\\Request::create('/charges/%s/%s', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_AUTHORIZATION' => 'Bearer sk_concurrency_test'], '{}')); echo 'RESULT|'.\$r->getStatusCode();",
         $chargeId,
         $verb,
     );

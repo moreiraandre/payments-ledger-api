@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Models\Charge;
 use App\Models\IdempotencyKey;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => $this->withApiKey());
 
 const PAYLOAD = ['amount' => 2500, 'currency' => 'BRL', 'description' => 'Pedido 42'];
 
@@ -113,7 +116,7 @@ it('releases the key when the request fails with a server error so it can be ret
         abort_if($calls === 1, 500);
 
         return response()->json(['ok' => true], 201);
-    })->middleware('idempotent');
+    })->middleware([AuthenticateApiKey::class, 'idempotent']);
 
     $this->postJson('/_flaky', ['a' => 1], ['Idempotency-Key' => 'retry-me'])->assertStatus(500);
     expect(IdempotencyKey::count())->toBe(0);

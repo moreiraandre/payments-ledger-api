@@ -6,6 +6,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 it('records the initial pending state when a charge is created', function () {
     $id = $this->postJson('/charges', ['amount' => 100, 'currency' => 'BRL'])->assertCreated()->json('data.id');
 

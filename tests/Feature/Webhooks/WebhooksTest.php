@@ -19,6 +19,8 @@ use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 beforeEach(function () {
     config([
         'webhooks.require_https' => true,

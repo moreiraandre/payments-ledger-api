@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
+beforeEach(fn () => $this->withApiKey());
+
 function transition(Charge $charge, ChargeStatus $to): void
 {
     app(ChargeStateMachine::class)->transition($charge, $to);

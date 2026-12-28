@@ -48,6 +48,20 @@ Dica: `alias sail='[ -f sail ] && sh sail || sh vendor/bin/sail'`.
 
 Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetários são sempre inteiros em centavos.
 
+### Autenticação e rate limiting
+
+As rotas exigem `Authorization: Bearer <api key>`, exceto `/health`, `/up` e `POST /pix/callback` (chamado pelo PSP simulado).
+
+```bash
+./vendor/bin/sail artisan api-key:create "Loja Exemplo" --plan=pro   # mostra a chave uma única vez
+curl -H "Authorization: Bearer sk_..." http://localhost:8000/charges
+./vendor/bin/sail artisan api-key:revoke <id>
+```
+
+Só o hash SHA-256 da chave é gravado. Cada chave tem um limite por minuto conforme o plano (`free` 60, `pro` 600, `enterprise` 6000; ajustável por `API_RATE_LIMIT_*`). Acima dele a resposta é `429` (`rate_limited`) com `Retry-After`.
+
+A autenticação **não isola dados**: toda chave válida enxerga todas as cobranças e webhooks.
+
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `POST` | `/charges` | Cria uma cobrança |
@@ -88,6 +102,7 @@ No Sail, os serviços `horizon` e `scheduler` sobem junto com `sail up -d`. O da
 
 `POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):
 
+- a `Idempotency-Key` vale por API key;
 - mesma chave + mesmo corpo: devolve a resposta original, com `Idempotent-Replayed: true`, sem criar outra cobrança;
 - mesma chave + corpo diferente: `422` (`idempotency_key_reused`);
 - requisições simultâneas com a mesma chave criam uma única cobrança (a chave é reservada na mesma transação de banco);
