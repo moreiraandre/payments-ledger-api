@@ -4,7 +4,7 @@
 
 API de pagamentos em Laravel com **ledger de dupla entrada**, **idempotência**, **webhooks confiáveis** e **Pix simulado**.
 
-> Status: em desenvolvimento. O roadmap está nas [issues](../../issues).
+> Versão 0.1.0, um projeto de portfólio que não move dinheiro real. Mudanças no [CHANGELOG](CHANGELOG.md).
 
 ## Por que existe
 
@@ -22,7 +22,7 @@ Projeto de portfólio que demonstra os problemas centrais de um sistema de pagam
 
 ## Stack
 
-Laravel · PHP 8.3+ · PostgreSQL · Redis · Horizon · Pest · Larastan · Docker Compose · GitHub Actions · k6
+Laravel · PHP 8.5 · PostgreSQL · Redis · Horizon · Pest · Larastan · Docker Compose · GitHub Actions · k6
 
 ## Como rodar
 
@@ -46,7 +46,7 @@ Dica: `alias sail='[ -f sail ] && sh sail || sh vendor/bin/sail'`.
 
 ## API
 
-Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml). Valores monetários são sempre inteiros em centavos.
+Contrato OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml), também [publicado como página navegável](https://redocly.github.io/redoc/?url=https://raw.githubusercontent.com/moreiraandre/payments-ledger-api/main/docs/openapi.yaml). Valores monetários são sempre inteiros em centavos.
 
 ### Autenticação e rate limiting
 
@@ -94,13 +94,13 @@ Cada mudança da cobrança (`charge.created`, `charge.authorized`, `charge.captu
 - **Varredor:** `outbox:publish` roda a cada minuto (scheduler) e publica o que ficou pendente (job perdido, Redis fora do ar, queda após o commit).
 - **Publicação idempotente:** a linha é travada com `FOR UPDATE SKIP LOCKED` e marcada como `published` na mesma transação; workers concorrentes nunca publicam o mesmo evento duas vezes. A entrega é "pelo menos uma vez" (queda entre publicar e confirmar republica), então consumidores devem deduplicar pelo `eventId`, que é o `id` da linha do outbox.
 - Falhas ficam registradas (`attempts`, `last_error`); depois de `OUTBOX_MAX_ATTEMPTS` (10) o evento vira `failed`.
-- Quem consome escuta `App\Events\DomainEventPublished` (os webhooks da próxima etapa).
+- Quem consome escuta `App\Events\DomainEventPublished` (é daí que saem os [webhooks](#webhooks)).
 
 No Sail, os serviços `horizon` e `scheduler` sobem junto com `sail up -d`. O dashboard do Horizon fica em `http://localhost:8000/horizon` (somente em ambiente local).
 
 ### Idempotência
 
-`POST /charges` aceita o header `Idempotency-Key` (1 a 255 caracteres):
+`POST /charges` e as transições aceitam o header `Idempotency-Key` (1 a 255 caracteres):
 
 - a `Idempotency-Key` vale por tenant;
 - mesma chave + mesmo corpo: devolve a resposta original, com `Idempotent-Replayed: true`, sem criar outra cobrança;
@@ -142,7 +142,43 @@ A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (níve
 
 ## Arquitetura
 
-Diagrama e ADRs em `docs/` (a preencher durante o desenvolvimento).
+```mermaid
+flowchart LR
+    client([Cliente da API])
+    psp([PSP simulado])
+    receiver([Sistema do cliente])
+
+    subgraph app [Aplicação Laravel]
+        api["API HTTP<br/>Sanctum · rate limit · idempotência"]
+        machine["Máquina de estados<br/>da cobrança"]
+        horizon["Horizon<br/>filas outbox e webhooks"]
+        scheduler["Scheduler<br/>varredores"]
+    end
+
+    db[("PostgreSQL<br/>cobranças · ledger · outbox · entregas")]
+    redis[("Redis<br/>filas · cache")]
+
+    client -->|HTTPS + API key| api
+    psp -->|callback do Pix| api
+    api --> machine
+    machine -->|"uma transação: status, ledger e evento"| db
+    api -->|"após o commit"| redis
+    redis --> horizon
+    scheduler -->|"pendentes"| db
+    scheduler -->|"reenfileira entregas vencidas"| redis
+    horizon <--> db
+    horizon -->|"webhook assinado"| receiver
+```
+
+A criação e cada transição gravam o status e o evento na mesma transação, junto com os lançamentos na captura e no estorno. A publicação e a entrega acontecem depois, de forma assíncrona e pelo menos uma vez.
+
+Decisões de arquitetura (ADRs):
+
+1. [Modelagem do ledger de dupla entrada](docs/adr/0001-modelagem-do-ledger.md)
+2. [Idempotência por `Idempotency-Key`](docs/adr/0002-idempotencia.md)
+3. [Máquina de estados e outbox transacional](docs/adr/0003-estados-e-outbox.md)
+4. [Entrega de webhooks](docs/adr/0004-entrega-de-webhooks.md)
+5. [Autenticação com Sanctum e isolamento por tenant](docs/adr/0005-autenticacao-e-tenants.md)
 
 ## Resultados de carga
 

@@ -10,7 +10,7 @@ function openApiSpec(): array
     return Yaml::parseFile(base_path('docs/openapi.yaml'));
 }
 
-it('documents every charge route with matching methods', function () {
+it('documents every API route with matching methods', function () {
     $documented = [];
     foreach (openApiSpec()['paths'] as $path => $methods) {
         foreach (array_keys($methods) as $method) {
@@ -19,7 +19,7 @@ it('documents every charge route with matching methods', function () {
     }
 
     $actual = collect(Route::getRoutes()->getRoutes())
-        ->filter(fn ($route) => str_starts_with($route->uri(), 'charges') || str_starts_with($route->uri(), 'webhook-') || str_starts_with($route->uri(), 'pix'))
+        ->filter(fn ($route) => str_starts_with($route->uri(), 'charges') || str_starts_with($route->uri(), 'webhook-') || str_starts_with($route->uri(), 'pix') || $route->uri() === 'health')
         ->flatMap(fn ($route) => collect($route->methods())
             ->reject(fn ($m) => $m === 'HEAD')
             ->map(fn ($m) => $m.' /'.preg_replace('/\{(\w+)\??\}/', '{$1}', $route->uri())))
