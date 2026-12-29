@@ -1,6 +1,11 @@
 # payments-ledger-api
 
 [![CI](https://github.com/moreiraandre/payments-ledger-api/actions/workflows/ci.yml/badge.svg)](https://github.com/moreiraandre/payments-ledger-api/actions/workflows/ci.yml)
+[![Cobertura](https://codecov.io/gh/moreiraandre/payments-ledger-api/graph/badge.svg)](https://codecov.io/gh/moreiraandre/payments-ledger-api)
+[![PHPStan nível 9](https://img.shields.io/badge/PHPStan-n%C3%ADvel%209-brightgreen)](phpstan.neon)
+[![Release](https://img.shields.io/github/v/release/moreiraandre/payments-ledger-api)](https://github.com/moreiraandre/payments-ledger-api/releases/latest)
+[![PHP 8.5](https://img.shields.io/badge/PHP-8.5-777BB4)](composer.json)
+[![Licença MIT](https://img.shields.io/github/license/moreiraandre/payments-ledger-api?label=licen%C3%A7a)](LICENSE)
 
 API de pagamentos em Laravel com **ledger de dupla entrada**, **idempotência**, **webhooks confiáveis** e **Pix simulado**.
 
@@ -132,12 +137,13 @@ com OpenTelemetry, visualizados no Grafana. Passo a passo em [`docs/observabilit
 
 ## Qualidade
 
-A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest. Localmente:
+A CI (GitHub Actions) roda em push na `main` e em todo PR: Pint, Larastan (nível 9) e Pest, e envia a cobertura ao [Codecov](https://codecov.io/gh/moreiraandre/payments-ledger-api). Localmente:
 
 ```bash
 ./vendor/bin/sail bin pint --test
 ./vendor/bin/sail php vendor/bin/phpstan analyse --memory-limit=1G
 ./vendor/bin/sail artisan test
+./vendor/bin/sail artisan test --coverage   # cobertura por arquivo
 ```
 
 ## Arquitetura
