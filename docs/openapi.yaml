@@ -2,12 +2,32 @@ openapi: 3.1.0
 info:
   title: payments-ledger-api
   version: 0.1.0
+  license:
+    name: MIT
+    identifier: MIT
   description: API de cobranças. Valores monetários são sempre inteiros em centavos. Cada API key pertence a um tenant; recursos de outro tenant respondem 404. Toda resposta traz `X-Correlation-ID`, o mesmo enviado pelo cliente ou um gerado.
 servers:
   - url: http://localhost:8000
 security:
   - apiKey: []
 paths:
+  /health:
+    get:
+      summary: Saúde da aplicação (banco e Redis)
+      operationId: getHealth
+      tags: [Health]
+      security: []
+      responses:
+        '200':
+          description: Tudo disponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          description: Banco ou Redis indisponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
   /charges:
     post:
       summary: Cria uma cobrança
@@ -621,6 +641,17 @@ components:
               details:
                 amount: [The amount field must be at least 1.]
   schemas:
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, error] }
+        checks:
+          type: object
+          required: [database, redis]
+          properties:
+            database: { type: string, enum: [ok, error] }
+            redis: { type: string, enum: [ok, error] }
     ChargeStatus:
       type: string
       enum: [pending, authorized, captured, refunded, failed]
